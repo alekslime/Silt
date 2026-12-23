@@ -24,6 +24,9 @@ signal broke_free
 signal threw(item: StringName)
 signal hands_full
 signal exit_blocked
+signal document_opened(doc: Dictionary)
+signal document_closed
+signal door_locked
 
 @export_group("Pistol")
 @export var has_pistol := true
@@ -56,8 +59,10 @@ signal exit_blocked
 var player: Player
 var director: UncleanDirector
 var struggle := 0.0 ## 0..1
-var looking_at: Node3D ## A Pickup or a HidingSpot under the crosshair.
+var looking_at: Node3D ## A Pickup, HidingSpot, Door or Document under the crosshair.
 var throwables: Array[StringName] = []
+var reading := {} ## The document open on screen, if any ({title, text}).
+var documents: Array[Dictionary] = [] ## Everything read so far.
 
 @onready var view_pistol: Node3D = $ViewPistol
 @onready var view_knife: Node3D = $ViewKnife
@@ -103,11 +108,22 @@ func _physics_process(delta: float) -> void:
 		try_throw()
 	var held := is_held()
 	if Input.is_action_just_pressed("interact"):
-		if hidden:
+		if not reading.is_empty():
+			reading = {}
+			document_closed.emit()
+		elif hidden:
 			if not player.leave_hiding():
 				exit_blocked.emit()
 		elif held:
 			_struggle_press()
+		elif looking_at is Door:
+			if (looking_at as Door).locked:
+				door_locked.emit()
+			(looking_at as Door).interact()
+		elif looking_at is Document:
+			_read(looking_at)
+		elif player.can_climb():
+			player.start_climb()
 		elif looking_at is HidingSpot:
 			player.enter_hiding(looking_at)
 		elif looking_at is Pickup:
@@ -224,8 +240,13 @@ func _update_looking_at() -> void:
 			interact_mask | 1)
 	q.collide_with_areas = false
 	var hit := player.get_world_3d().direct_space_state.intersect_ray(q)
-	if not hit.is_empty() and (hit.collider is Pickup or hit.collider is HidingSpot):
-		looking_at = hit.collider
+	if hit.is_empty():
+		return
+	var c: Node = hit.collider
+	if c is Pickup or c is HidingSpot or c is Document:
+		looking_at = c
+	elif c.owner is Door and not (c.owner as Door).is_open:
+		looking_at = c.owner
 
 
 ## Text for the crosshair prompt, e.g. "TAKE BOTTLE" or "HIDE IN LOCKER".
@@ -234,7 +255,20 @@ func looking_at_prompt() -> String:
 		return "HIDE IN " + (looking_at as HidingSpot).display_name
 	if looking_at is Pickup:
 		return "TAKE " + (looking_at as Pickup).display_name
+	if looking_at is Door:
+		return (looking_at as Door).display_prompt()
+	if looking_at is Document:
+		return "READ " + (looking_at as Document).display_name
 	return ""
+
+
+func _read(doc: Document) -> void:
+	reading = {"title": doc.title, "text": doc.text}
+	documents.append(reading)
+	snd_pickup.play()
+	doc.queue_free()
+	looking_at = null
+	document_opened.emit(reading)
 
 
 func collect(p: Pickup) -> void:

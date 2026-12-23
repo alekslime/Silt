@@ -1,0 +1,31 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/pickups/document.gd" id="1_doc"]
+[ext_resource type="PackedScene" path="res://assets/models/clipping.glb" id="2_model"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_doc"]
+size = Vector3(0.3, 0.08, 0.38)
+
+[node name="Clipping" type="StaticBody3D"]
+collision_layer = 16
+collision_mask = 0
+script = ExtResource("1_doc")
+title = "THE FAITHFUL HERALD — EVENING EDITION"
+text = "HOLY FATHER: \"PITY THEM NOT\"
+
+The Most Holy Father addressed the congregation at the Basilica of Purification last night, on the eve of the Third Cleansing.
+
+\"The Unclean are not victims,\" he told the faithful. \"Each of them was offered the Tears, and each of them chose to keep what weighs on them. Pity is a door. Do not open it.\"
+
+The Office of Purification reminds citizens that the Unclean gather where the Clean are few. Do not walk the outer fields after dark. Do not answer them. Report any gathering of more than three.
+
+Families who have not yet received their Tears are asked to present themselves at a recovery centre before the Cleansing. Those found Unclean after the Cleansing will be
+
+[the rest of the page is torn away]"
+display_name = "CLIPPING"
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+shape = SubResource("BoxShape3D_doc")
+
+[node name="Model" parent="." instance=ExtResource("2_model")]

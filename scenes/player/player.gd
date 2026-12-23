@@ -44,6 +44,7 @@ var external_velocity := Vector3.ZERO
 var hiding: HidingSpot ## Set while inside a hiding spot.
 var shaft: ShaftZone ## Set while inside a shaft's volume.
 var rappelling := false
+var _rappel_armed := false ## Movement keys count only after being let go once.
 
 var _exhausted := false
 var _bob_time := 0.0
@@ -52,6 +53,7 @@ var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 
 
 func _ready() -> void:
+	add_to_group(&"player")
 	stamina = stamina_max
 	_head_base_y = head.position.y
 	flashlight.top_level = true
@@ -124,6 +126,7 @@ func is_rappelling() -> bool:
 ## Hang on the cable inside a shaft.
 func start_rappel() -> void:
 	rappelling = true
+	_rappel_armed = false
 	velocity = Vector3.ZERO
 
 
@@ -134,11 +137,17 @@ func can_climb() -> bool:
 
 func start_climb() -> void:
 	start_rappel()
+	_rappel_armed = true
 	global_position.y += 0.1
 
 
 func _rappel(delta: float) -> void:
 	var input := get_move_input()
+	# Walking off the edge with W held mustn't turn straight into a climb.
+	if not _rappel_armed:
+		if absf(input.y) < 0.1:
+			_rappel_armed = true
+		input = Vector2.ZERO
 	var vy := 0.0
 	var fast := false
 	if input.y > 0.1:
@@ -151,7 +160,7 @@ func _rappel(delta: float) -> void:
 	move_and_slide()
 	if vy < 0.0 and is_on_floor():
 		rappelling = false # Reached the bottom.
-	elif shaft and global_position.y >= shaft.top_y - 1.0:
+	elif vy > 0.0 and shaft and global_position.y >= shaft.top_y - 1.0:
 		# Climbed out: step onto the rim.
 		rappelling = false
 		global_position = shaft.exit_point.global_position

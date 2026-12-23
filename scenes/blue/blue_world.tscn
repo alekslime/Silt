@@ -1,0 +1,418 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/blue/blue_world.gd" id="1"]
+[ext_resource type="Shader" path="res://shaders/ps1_post.gdshader" id="2"]
+[ext_resource type="Material" path="res://materials/concrete_wall.tres" id="3"]
+[ext_resource type="Material" path="res://materials/concrete_floor.tres" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/mirror/mirror.tscn" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="6"]
+[ext_resource type="Script" path="res://scenes/tether/tether.gd" id="7"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="8"]
+[ext_resource type="Script" path="res://scenes/unclean/unclean_director.gd" id="9"]
+[ext_resource type="PackedScene" path="res://assets/models/blue_plain.glb" id="10"]
+[ext_resource type="PackedScene" path="res://scenes/props/door.tscn" id="11"]
+[ext_resource type="Script" path="res://scenes/shaft/shaft_zone.gd" id="12"]
+[ext_resource type="Script" path="res://scenes/blue/figure.gd" id="13"]
+[ext_resource type="PackedScene" path="res://assets/models/watcher.glb" id="14"]
+[ext_resource type="Material" path="res://materials/figure_skin.tres" id="15"]
+[ext_resource type="Script" path="res://scenes/blue/crawler.gd" id="16"]
+[ext_resource type="PackedScene" path="res://assets/models/crawler.glb" id="17"]
+[ext_resource type="Material" path="res://materials/crawler_skin.tres" id="18"]
+[ext_resource type="AudioStream" path="res://assets/audio/groan.wav" id="19"]
+[ext_resource type="AudioStream" path="res://assets/audio/screech.wav" id="20"]
+[ext_resource type="AudioStream" path="res://assets/audio/wind_loop.wav" id="21"]
+[ext_resource type="AudioStream" path="res://assets/audio/hum_loop.wav" id="22"]
+[ext_resource type="Script" path="res://scripts/fx/flicker.gd" id="23"]
+[ext_resource type="PackedScene" path="res://assets/models/cot.glb" id="24"]
+[ext_resource type="PackedScene" path="res://assets/models/cereal_box.glb" id="25"]
+[ext_resource type="PackedScene" path="res://assets/models/water_bottle.glb" id="26"]
+[ext_resource type="PackedScene" path="res://scenes/blue/clipping_document.tscn" id="27"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/knife_pickup.tscn" id="28"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/bottle_pickup.tscn" id="29"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/can_pickup.tscn" id="30"]
+[ext_resource type="PackedScene" path="res://scenes/hiding/locker.tscn" id="31"]
+
+[sub_resource type="ShaderMaterial" id="post"]
+shader = ExtResource("2")
+shader_parameter/color_levels = 32.0
+shader_parameter/dither_strength = 1.0
+shader_parameter/vignette = 0.5
+shader_parameter/grain = 0.06
+shader_parameter/chroma_split = 0.0025
+shader_parameter/tint = Vector3(0.8, 0.92, 1.18)
+shader_parameter/signal_loss = 0.0
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
+sky_top_color = Color(0.03, 0.05, 0.1, 1)
+sky_horizon_color = Color(0.1, 0.14, 0.22, 1)
+ground_bottom_color = Color(0.02, 0.03, 0.05, 1)
+ground_horizon_color = Color(0.1, 0.14, 0.22, 1)
+sun_angle_max = 0.0
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_mat")
+
+[sub_resource type="Environment" id="env"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 2
+ambient_light_color = Color(0.3, 0.38, 0.55, 1)
+ambient_light_energy = 0.4
+tonemap_mode = 2
+fog_enabled = true
+fog_light_color = Color(0.09, 0.12, 0.19, 1)
+fog_density = 0.009
+fog_sky_affect = 0.6
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.01
+volumetric_fog_albedo = Color(0.75, 0.8, 0.9, 1)
+volumetric_fog_length = 48.0
+
+[sub_resource type="NavigationMesh" id="navmesh"]
+geometry_parsed_geometry_type = 1
+cell_size = 0.25
+cell_height = 0.25
+agent_height = 1.75
+agent_radius = 0.5
+agent_max_climb = 0.25
+agent_max_slope = 40.0
+filter_baking_aabb = AABB(-60, -102, -140, 120, 112, 200)
+
+[sub_resource type="BoxShape3D" id="shaft_shape"]
+size = Vector3(3.9, 100.4, 3.9)
+
+[node name="BlueWorld" type="Node"]
+script = ExtResource("1")
+intro_prompt = "WASD move · SHIFT sprint · F light · RMB throw · hold R to reel in"
+
+[node name="View" type="SubViewportContainer" parent="."]
+texture_filter = 1
+material = SubResource("post")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+stretch = true
+stretch_shrink = 3
+
+[node name="SubViewport" type="SubViewport" parent="View"]
+handle_input_locally = false
+audio_listener_enable_3d = true
+size = Vector2i(426, 240)
+render_target_update_mode = 4
+
+[node name="World" type="Node3D" parent="View/SubViewport"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="View/SubViewport/World"]
+environment = SubResource("env")
+
+[node name="Moon" type="DirectionalLight3D" parent="View/SubViewport/World"]
+transform = Transform3D(-0.866025, -0.286788, 0.409576, 0, 0.819152, 0.573576, -0.5, 0.496732, -0.709406, 0, 0, 0)
+light_color = Color(0.55, 0.65, 0.9, 1)
+light_energy = 0.35
+light_volumetric_fog_energy = 0.2
+
+[node name="Navigation" type="NavigationRegion3D" parent="View/SubViewport/World"]
+unique_name_in_owner = true
+navigation_mesh = SubResource("navmesh")
+
+[node name="Plain" parent="View/SubViewport/World/Navigation" instance=ExtResource("10")]
+unique_name_in_owner = true
+
+[node name="Underground" type="CSGCombiner3D" parent="View/SubViewport/World/Navigation"]
+use_collision = true
+
+[node name="Block" type="CSGBox3D" parent="View/SubViewport/World/Navigation/Underground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -53.5, -85)
+size = Vector3(16, 95, 82)
+material = ExtResource("3")
+
+[node name="Collar" type="CSGBox3D" parent="View/SubViewport/World/Navigation/Underground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -3.025, -50)
+size = Vector3(6, 5.95, 6)
+material = ExtResource("3")
+
+[node name="Shaft" type="CSGBox3D" parent="View/SubViewport/World/Navigation/Underground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -47.5, -50)
+operation = 2
+size = Vector3(4, 105, 4)
+material = ExtResource("3")
+
+[node name="Corridor" type="CSGBox3D" parent="View/SubViewport/World/Navigation/Underground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -98.5, -87)
+operation = 2
+size = Vector3(3, 3, 70.4)
+material = ExtResource("3")
+
+[node name="Room1" type="CSGBox3D" parent="View/SubViewport/World/Navigation/Underground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.9, -98.5, -60)
+operation = 2
+size = Vector3(4, 3, 4)
+material = ExtResource("3")
+
+[node name="Doorway1" type="CSGBox3D" parent="View/SubViewport/World/Navigation/Underground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, -98.95, -60)
+operation = 2
+size = Vector3(0.5, 2.1, 1.0)
+material = ExtResource("3")
+
+[node name="Room2" type="CSGBox3D" parent="View/SubViewport/World/Navigation/Underground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.9, -98.5, -68)
+operation = 2
+size = Vector3(4, 3, 4)
+material = ExtResource("3")
+
+[node name="Doorway2" type="CSGBox3D" parent="View/SubViewport/World/Navigation/Underground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.7, -98.95, -68)
+operation = 2
+size = Vector3(0.5, 2.1, 1.0)
+material = ExtResource("3")
+
+[node name="Room3" type="CSGBox3D" parent="View/SubViewport/World/Navigation/Underground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.9, -98.5, -76)
+operation = 2
+size = Vector3(4, 3, 4)
+material = ExtResource("3")
+
+[node name="Doorway3" type="CSGBox3D" parent="View/SubViewport/World/Navigation/Underground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, -98.95, -76)
+operation = 2
+size = Vector3(0.5, 2.1, 1.0)
+material = ExtResource("3")
+
+[node name="Room4" type="CSGBox3D" parent="View/SubViewport/World/Navigation/Underground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.9, -98.5, -84)
+operation = 2
+size = Vector3(4, 3, 4)
+material = ExtResource("3")
+
+[node name="Doorway4" type="CSGBox3D" parent="View/SubViewport/World/Navigation/Underground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.7, -98.95, -84)
+operation = 2
+size = Vector3(0.5, 2.1, 1.0)
+material = ExtResource("3")
+
+[node name="Room5" type="CSGBox3D" parent="View/SubViewport/World/Navigation/Underground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.9, -98.5, -92)
+operation = 2
+size = Vector3(4, 3, 4)
+material = ExtResource("3")
+
+[node name="Doorway5" type="CSGBox3D" parent="View/SubViewport/World/Navigation/Underground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.7, -98.95, -92)
+operation = 2
+size = Vector3(0.5, 2.1, 1.0)
+material = ExtResource("3")
+
+[node name="Room6" type="CSGBox3D" parent="View/SubViewport/World/Navigation/Underground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.9, -98.5, -100)
+operation = 2
+size = Vector3(4, 3, 4)
+material = ExtResource("3")
+
+[node name="Doorway6" type="CSGBox3D" parent="View/SubViewport/World/Navigation/Underground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.7, -98.95, -100)
+operation = 2
+size = Vector3(0.5, 2.1, 1.0)
+material = ExtResource("3")
+
+[node name="Alcove7" type="CSGBox3D" parent="View/SubViewport/World/Navigation/Underground"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -98.95, -122.3)
+operation = 2
+size = Vector3(1.0, 2.1, 0.3)
+material = ExtResource("3")
+
+[node name="ShaftZone" type="Area3D" parent="View/SubViewport/World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -50, -50)
+script = ExtResource("12")
+
+[node name="Collision" type="CollisionShape3D" parent="View/SubViewport/World/ShaftZone"]
+shape = SubResource("shaft_shape")
+
+[node name="Exit" type="Marker3D" parent="View/SubViewport/World/ShaftZone"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 50, 3.3)
+
+[node name="Door1" parent="View/SubViewport/World" instance=ExtResource("11")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -1.7, -100, -60)
+locked = false
+number = 1
+
+[node name="Door2" parent="View/SubViewport/World" instance=ExtResource("11")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 1.7, -100, -68)
+locked = false
+number = 2
+
+[node name="Door3" parent="View/SubViewport/World" instance=ExtResource("11")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -1.7, -100, -76)
+locked = false
+number = 3
+
+[node name="Door4" parent="View/SubViewport/World" instance=ExtResource("11")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 1.7, -100, -84)
+locked = false
+number = 4
+
+[node name="Door5" parent="View/SubViewport/World" instance=ExtResource("11")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -1.7, -100, -92)
+locked = true
+number = 5
+
+[node name="Door6" parent="View/SubViewport/World" instance=ExtResource("11")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 1.7, -100, -100)
+locked = false
+number = 6
+
+[node name="Door7" parent="View/SubViewport/World" instance=ExtResource("11")]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, -100, -122.2)
+locked = true
+number = 7
+
+[node name="Figure" type="Node3D" parent="View/SubViewport/World"]
+unique_name_in_owner = true
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, -100, -120.9)
+script = ExtResource("13")
+skin = ExtResource("15")
+
+[node name="Model" parent="View/SubViewport/World/Figure" instance=ExtResource("14")]
+
+[node name="DoorLight" type="OmniLight3D" parent="View/SubViewport/World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -97.6, -120.6)
+light_color = Color(0.8, 0.2, 0.15, 1)
+light_energy = 0.6
+omni_range = 5.0
+
+[node name="HoleGlow" type="OmniLight3D" parent="View/SubViewport/World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -7, -50)
+light_color = Color(0.7, 0.8, 1, 1)
+light_energy = 0.6
+omni_range = 9.0
+
+[node name="ShaftBottomLight" type="OmniLight3D" parent="View/SubViewport/World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -97.5, -50)
+light_color = Color(0.6, 0.7, 1, 1)
+light_energy = 0.5
+omni_range = 7.0
+
+[node name="Lamp1" type="OmniLight3D" parent="View/SubViewport/World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -97.3, -66)
+light_color = Color(0.75, 0.85, 1, 1)
+light_energy = 0.5
+omni_range = 6.0
+script = ExtResource("23")
+base_energy = 0.5
+
+[node name="Lamp2" type="OmniLight3D" parent="View/SubViewport/World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -97.3, -104)
+light_color = Color(0.75, 0.85, 1, 1)
+light_energy = 0.5
+omni_range = 6.0
+script = ExtResource("23")
+base_energy = 0.5
+
+[node name="Cot" parent="View/SubViewport/World" instance=ExtResource("24")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.8, -100, -75.8)
+
+[node name="Cereal1" parent="View/SubViewport/World" instance=ExtResource("25")]
+transform = Transform3D(0.984808, 0, 0.173648, 0, 1, 0, -0.173648, 0, 0.984808, -3, -100, -77.5)
+
+[node name="Cereal2" parent="View/SubViewport/World" instance=ExtResource("25")]
+transform = Transform3D(0.939693, 0, -0.34202, 0, 1, 0, 0.34202, 0, 0.939693, -2.75, -100, -77.55)
+
+[node name="Cereal3" parent="View/SubViewport/World" instance=ExtResource("25")]
+transform = Transform3D(0.258819, 0, 0.965926, 0, 1, 0, -0.965926, 0, 0.258819, -2.4, -100, -77.6)
+
+[node name="Water1" parent="View/SubViewport/World" instance=ExtResource("26")]
+transform = Transform3D(0.866025, 0.5, 0, 0, 0, -1, -0.5, 0.866025, 0, -3.6, -99.965, -74.6)
+
+[node name="Water2" parent="View/SubViewport/World" instance=ExtResource("26")]
+transform = Transform3D(-0.173648, 0.984808, 0, 0, 0, -1, -0.984808, -0.173648, 0, -3.3, -99.965, -74.4)
+
+[node name="Water3" parent="View/SubViewport/World" instance=ExtResource("26")]
+transform = Transform3D(0.5, -0.866025, 0, 0, 0, -1, 0.866025, 0.5, 0, -2.6, -99.965, -74.8)
+
+[node name="Clipping" parent="View/SubViewport/World" instance=ExtResource("27")]
+transform = Transform3D(0.965926, 0, 0.258819, 0, 1, 0, -0.258819, 0, 0.965926, -4.8, -99.51, -75.9)
+
+[node name="KnifePickup" parent="View/SubViewport/World" instance=ExtResource("28")]
+transform = Transform3D(0.766044, 0, 0.642788, 0, 1, 0, -0.642788, 0, 0.766044, -2.8, -100, -76.4)
+
+[node name="Bottle1" parent="View/SubViewport/World" instance=ExtResource("29")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.5, -100, -60.8)
+
+[node name="Can1" parent="View/SubViewport/World" instance=ExtResource("30")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.2, -100, -59.1)
+
+[node name="Can2" parent="View/SubViewport/World" instance=ExtResource("30")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 4.4, -100, -67)
+
+[node name="Bottle2" parent="View/SubViewport/World" instance=ExtResource("29")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3, -100, -84.9)
+
+[node name="Can3" parent="View/SubViewport/World" instance=ExtResource("30")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.9, -100, -112)
+
+[node name="Bottle3" parent="View/SubViewport/World" instance=ExtResource("29")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.1, -100, -55)
+
+[node name="Locker2" parent="View/SubViewport/World/Navigation" instance=ExtResource("31")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 5.55, -100, -68)
+
+[node name="Locker6" parent="View/SubViewport/World/Navigation" instance=ExtResource("31")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 5.55, -100, -100)
+
+[node name="Crawler" type="Node3D" parent="View/SubViewport/World"]
+unique_name_in_owner = true
+script = ExtResource("16")
+skin = ExtResource("18")
+
+[node name="Model" parent="View/SubViewport/World/Crawler" instance=ExtResource("17")]
+
+[node name="Groan" type="AudioStreamPlayer3D" parent="View/SubViewport/World/Crawler"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 5, 0)
+stream = ExtResource("19")
+unit_size = 80.0
+max_distance = 600.0
+volume_db = 4.0
+
+[node name="Mirror" parent="View/SubViewport/World" instance=ExtResource("5")]
+
+[node name="Player" parent="View/SubViewport/World" instance=ExtResource("6")]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2.5)
+
+[node name="Tether" type="Node3D" parent="View/SubViewport/World"]
+unique_name_in_owner = true
+script = ExtResource("7")
+player_path = NodePath("../Player")
+anchor_path = NodePath("../Mirror/Anchor")
+max_length = 300.0
+reel_speed = 4.0
+
+[node name="Director" type="Node3D" parent="View/SubViewport/World"]
+unique_name_in_owner = true
+script = ExtResource("9")
+player_path = NodePath("../Player")
+start_count = 0
+spawn_interval = 45.0
+max_watchers = 37
+
+[node name="Screech" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("20")
+volume_db = -4.0
+
+[node name="Wind" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("21")
+volume_db = -6.0
+autoplay = true
+
+[node name="Hum" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("22")
+volume_db = -80.0
+autoplay = true
+
+[node name="HUD" parent="." instance=ExtResource("8")]

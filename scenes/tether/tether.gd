@@ -238,7 +238,7 @@ func _update_reel(delta: float, a: Vector3) -> void:
 		# the feet clear it, then let go of that corner.
 		if points.size() > 1 and flat < 1.2 and (_hoisting or to_target.y > 0.3):
 			_hoisting = true
-			if a.y >= target.y + attach_offset.y + 0.1:
+			if a.y >= target.y + attach_offset.y + 0.4: # Feet clear of the lip.
 				_hoisting = false
 				points.pop_back()
 				_normals.pop_back()
@@ -252,7 +252,16 @@ func _update_reel(delta: float, a: Vector3) -> void:
 				_stop_reel(&"returned")
 				returned.emit()
 				return
-		elif to_target.length() < 0.35:
+			# Dragged over the ground: keep the feet on it, and haul them over
+			# anything in the way (the rim of a hole, a rock).
+			var v := to_target.normalized() * reel_speed
+			v.y = reel_speed * 0.8 if player.is_on_wall() else -2.0
+			player.external_velocity = v
+			return
+		elif to_target.length() < 0.6 or (not _hoisting and _ray(points[-2], a).is_empty()):
+			# Reached the corner, or rounded it: the body can't touch a corner
+			# that hugs a wall, but once the point before it is in view the
+			# cable runs straight past it.
 			points.pop_back()
 			_normals.pop_back()
 			return

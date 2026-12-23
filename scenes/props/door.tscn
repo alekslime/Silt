@@ -1,0 +1,44 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/props/door.gd" id="1_door"]
+[ext_resource type="PackedScene" path="res://assets/models/door.glb" id="2_model"]
+[ext_resource type="AudioStream" path="res://assets/audio/door_open.wav" id="3_open"]
+[ext_resource type="AudioStream" path="res://assets/audio/door_locked.wav" id="4_locked"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_panel"]
+size = Vector3(1, 2.08, 0.06)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_near"]
+size = Vector3(1.4, 2, 2.6)
+
+[node name="Door" type="Node3D"]
+script = ExtResource("1_door")
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
+
+[node name="PanelBody" type="AnimatableBody3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.5, 0, 0)
+collision_layer = 17
+collision_mask = 0
+
+[node name="Collision" type="CollisionShape3D" parent="PanelBody"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.5, 1.05, 0)
+shape = SubResource("BoxShape3D_panel")
+
+[node name="Proximity" type="Area3D" parent="."]
+collision_layer = 0
+collision_mask = 4
+
+[node name="Collision" type="CollisionShape3D" parent="Proximity"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1, 0)
+shape = SubResource("BoxShape3D_near")
+
+[node name="OpenSound" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+stream = ExtResource("3_open")
+unit_size = 6.0
+
+[node name="LockedSound" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2, 0)
+stream = ExtResource("4_locked")
+unit_size = 5.0

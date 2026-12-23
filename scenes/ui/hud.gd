@@ -17,6 +17,13 @@ var _dark: ColorRect ## Closes in while the crowd has hold of you.
 var _banner: Label
 var _dot: ColorRect ## Aiming dot while the pistol is out.
 var _vents: ColorRect ## The view out of a hiding spot.
+var _objective: Label
+var _doc_panel: ColorRect
+var _doc_title: Label
+var _doc_body: Label
+var _debrief: ColorRect
+var _debrief_text: Label
+var _font: Font
 var _elapsed := 0.0
 var _prompt_timer := 0.0
 
@@ -30,8 +37,12 @@ func _ready() -> void:
 	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(root)
 
+	_font = font
 	_rec = _label(root, font, 22, Color(0.9, 0.15, 0.12))
 	_rec.position = Vector2(28, 20)
+
+	_objective = _label(root, font, 17, Color(0.82, 0.86, 0.92))
+	_objective.position = Vector2(28, 54)
 
 	_clock = _label(root, font, 18, Color(0.92, 0.92, 0.88))
 	_clock.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
@@ -48,7 +59,7 @@ func _ready() -> void:
 
 	_prompt = _label(root, font, 20, Color(0.95, 0.95, 0.95))
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_place(_prompt, Vector2(0.5, 1), Vector2(-450, -190), Vector2(900, 40))
+	_place(_prompt, Vector2(0.5, 1), Vector2(-450, -250), Vector2(900, 40))
 
 	_vents = ColorRect.new()
 	_vents.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -72,6 +83,9 @@ func _ready() -> void:
 	_fade.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	root.add_child(_fade)
 
+	_build_document(root, font)
+	_build_debrief(root, font)
+
 	_banner = _label(root, font, 30, Color(0.1, 0.1, 0.1))
 	_banner.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_place(_banner, Vector2(0.5, 0.5), Vector2(-400, -20), Vector2(800, 40))
@@ -88,6 +102,64 @@ func _label(parent: Control, font: Font, size: int, color: Color) -> Label:
 	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	parent.add_child(l)
 	return l
+
+
+func _build_document(root: Control, font: Font) -> void:
+	_doc_panel = ColorRect.new()
+	_doc_panel.color = Color(0.74, 0.7, 0.6, 0.97)
+	_doc_panel.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_doc_panel)
+	_place(_doc_panel, Vector2(0.5, 0.5), Vector2(-320, -270), Vector2(640, 540))
+	_doc_title = _paper_label(_doc_panel, font, 22, Vector2(36, 28), Vector2(568, 60))
+	_doc_body = _paper_label(_doc_panel, font, 16, Vector2(36, 92), Vector2(568, 390))
+	var foot := _paper_label(_doc_panel, font, 15, Vector2(36, 494), Vector2(568, 30))
+	foot.text = "E — PUT AWAY"
+	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
+	_doc_panel.visible = false
+
+
+func _paper_label(parent: Control, font: Font, size: int, pos: Vector2, box: Vector2) -> Label:
+	var l := Label.new()
+	l.add_theme_font_override("font", font)
+	l.add_theme_font_size_override("font_size", size)
+	l.add_theme_color_override("font_color", Color(0.1, 0.09, 0.08))
+	l.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	l.position = pos
+	l.size = box
+	l.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	parent.add_child(l)
+	return l
+
+
+func _build_debrief(root: Control, font: Font) -> void:
+	_debrief = ColorRect.new()
+	_debrief.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_debrief.color = Color(0.02, 0.02, 0.03, 0.96)
+	_debrief.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_debrief)
+	_debrief_text = _label(_debrief, font, 20, Color(0.86, 0.86, 0.82))
+	_place(_debrief_text, Vector2(0.5, 0.5), Vector2(-360, -220), Vector2(720, 440))
+	_debrief_text.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_debrief.visible = false
+
+
+func set_objective(text: String) -> void:
+	_objective.text = ("▸ " + text) if text != "" else ""
+
+
+func show_document(doc: Dictionary) -> void:
+	_doc_title.text = doc.get("title", "")
+	_doc_body.text = doc.get("text", "")
+	_doc_panel.visible = true
+
+
+func hide_document() -> void:
+	_doc_panel.visible = false
+
+
+func show_debrief(text: String) -> void:
+	_debrief_text.text = text
+	_debrief.visible = true
 
 
 ## Pins a control to an anchor point of the screen with a fixed-size box.
@@ -160,6 +232,8 @@ func _live_prompt() -> String:
 		var eq := player.equipment
 		if player.is_hidden():
 			return "E — STEP OUT"
+		if player.is_rappelling():
+			return "S LOWER · SHIFT+S FASTER · W CLIMB"
 		if eq.is_held():
 			if eq.has_knife:
 				return "MASH E — CUT FREE  " + _bar(eq.struggle)
@@ -168,7 +242,11 @@ func _live_prompt() -> String:
 	if reel != "":
 		return reel
 	if player and player.equipment.looking_at:
-		return "E — " + player.equipment.looking_at_prompt()
+		var what := player.equipment.looking_at_prompt()
+		if what != "":
+			return "E — " + what
+	if player and player.can_climb():
+		return "E — CLIMB THE CABLE"
 	return ""
 
 

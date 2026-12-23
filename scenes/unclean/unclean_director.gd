@@ -37,6 +37,9 @@ var _last_yaw := 0.0
 var _timer := 0.0
 var _lost := false
 var _player_was_hidden := false
+var _burst_target := 0
+var _burst_interval := 1.0
+var _burst_timer := 0.0
 var _rng := RandomNumberGenerator.new()
 
 
@@ -59,6 +62,7 @@ func start() -> void:
 
 
 func clear() -> void:
+	_burst_target = 0
 	for w in watchers:
 		w.queue_free()
 	watchers.clear()
@@ -85,13 +89,25 @@ func spawn_at(pos: Vector3) -> Watcher:
 func try_spawn() -> Watcher:
 	if watchers.size() >= max_watchers:
 		return null
+	if player.is_rappelling() or player.external_control:
+		return null # Hanging in a shaft: there's no floor of theirs to stand on.
 	var map := get_world_3d().navigation_map
 	var cam := player.camera
+	var here := NavigationServer3D.map_get_closest_point(map, player.global_position)
 	for attempt in 30:
-		var p := NavigationServer3D.map_get_random_point(map, 1, true)
+		# Sample around the subject rather than over the whole map: a tunnel
+		# is a sliver next to the plain above it.
+		var ang := randf() * TAU
+		var dist := randf_range(spawn_min_distance, spawn_max_distance)
+		var p := NavigationServer3D.map_get_closest_point(map, here + Vector3(sin(ang), 0, cos(ang)) * dist)
+		if absf(p.y - here.y) > 3.0:
+			continue # Another level (the plain above a tunnel, say).
 		var d := Vector2(p.x - player.global_position.x, p.z - player.global_position.z).length()
 		if d < spawn_min_distance or d > spawn_max_distance:
 			continue
+		var path := NavigationServer3D.map_get_path(map, p, here, true)
+		if path.is_empty() or path[path.size() - 1].distance_to(here) > 1.5:
+			continue # Can't walk to the subject from there.
 		var head := p + Vector3(0, 1.7, 0)
 		if cam.is_position_in_frustum(head):
 			var q := PhysicsRayQueryParameters3D.create(cam.global_position, head, 1)
@@ -119,13 +135,23 @@ func make_lure(pos: Vector3, radius: float, seconds: float) -> void:
 			w.lure(pos, seconds)
 
 
-## Watchers standing within `radius` of the subject (not the ones knocked down).
+## Watchers standing within `radius` of the subject (not the ones knocked
+## down, and not ones on another level, like the floor below a shaft).
 func watchers_near_player(radius: float) -> Array[Watcher]:
 	var out: Array[Watcher] = []
 	for w in watchers:
-		if not w.is_down() and w.flat_distance_to_player() <= radius:
+		if w.is_down() or absf(w.global_position.y - player.global_position.y) > 1.5:
+			continue
+		if w.flat_distance_to_player() <= radius:
 			out.append(w)
 	return out
+
+
+## Brings the crowd up to `count`, one every `interval` seconds, out of sight.
+func burst(count: int, interval := 1.0) -> void:
+	_burst_target = mini(count, max_watchers)
+	_burst_interval = interval
+	_burst_timer = 0.0
 
 
 ## Breaks the crowd's hold: the gathering resets.
@@ -182,6 +208,11 @@ func _update_hiding() -> void:
 func _update_spawning(delta: float) -> void:
 	if not enabled:
 		return
+	if watchers.size() < _burst_target:
+		_burst_timer -= delta
+		if _burst_timer <= 0.0:
+			_burst_timer = _burst_interval
+			try_spawn()
 	_turned += absf(angle_difference(_last_yaw, player.rotation.y))
 	_last_yaw = player.rotation.y
 	if _turned >= deg_to_rad(turn_spawn_degrees):

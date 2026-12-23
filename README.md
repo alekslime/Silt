@@ -12,7 +12,7 @@ Open the folder in Godot 4.7 and press F5, or:
 godot --path .
 ```
 
-The main scene is a gray-box test room (`scenes/levels/test_room.tscn`).
+The main scene is the Blue world (`scenes/blue/blue_world.tscn`). The gray-box test room (`scenes/levels/test_room.tscn`) is still there for trying the systems out.
 
 | Key | Action |
 |---|---|
@@ -21,8 +21,9 @@ The main scene is a gray-box test room (`scenes/levels/test_room.tscn`).
 | F | Wrist light on/off (battery drains) |
 | Left mouse | Fire the pistol (24 rounds, no refills) |
 | Right mouse | Throw a bottle or can |
-| E | Take what's under the crosshair, step into or out of a locker; mash it to cut free when held (needs the knife) |
-| R (hold, standing still) | Reel back to the mirror. Moving cancels it |
+| E | Take, read or open what's under the crosshair, step into or out of a locker, grab the cable at the bottom of a shaft; mash it to cut free when held (needs the knife) |
+| S / Shift+S / W (in a shaft) | Lower / lower fast (costs breath) / climb |
+| R (hold, standing still) | Reel back to the mirror, up shafts too. Moving cancels it |
 | T | Debug: something tugs the cable |
 | Esc | Release the mouse; click to recapture |
 
@@ -36,20 +37,34 @@ scenes/tether/   the cable: corner wrapping, length limit, reel, tug, drawing
 scenes/mirror/   mirror prop with the cable anchor
 scenes/unclean/  Watchers (move only when unseen) and the director (spawning, gathering)
 scenes/ui/       head-camera HUD and wrist gauge
-scenes/levels/   test room
+scenes/props/    doors (Watchers open unlocked ones)
+scenes/shaft/    shaft volumes: hang on the cable, lower and climb
+scenes/blue/     the Blue world: story script, the figure, the crawler, the clipping
+scenes/levels/   level base class wiring, test room
+scripts/levels/  Level base class
+scripts/fx/      small effects (flickering lamp)
 shaders/         ps1_world (vertex snap + procedural pixel texture), ps1_post (dither, colour depth, vignette, grain)
 materials/       gray-box materials using ps1_world
 scripts/core/    input map (registered in code), screenshot helper
 assets/models/   exported models (.glb)
 assets/audio/    sound effects (.wav)
 assets/source/   Blender sources (ignored by Godot)
-tools/blender/   scripts that build models (make_watcher.py, make_props.py)
+tools/blender/   scripts that build models (make_watcher.py, make_props.py, make_blue_world.py)
+tools/levels/    level generators (gen_blue_world.py writes blue_world.tscn)
 tools/audio/     script that synthesizes the sound effects
-tests/           automated tether, Watcher, equipment and stealth tests, screenshot pose
+tests/           automated tests, screenshot poses
 docs/            design document
 ```
 
 The world renders in a `SubViewport` at 1/3 resolution (426×240 at 720p), scaled up with nearest filtering. The HUD draws at full resolution on top.
+
+## The Blue world
+
+After the Blue test log. You come through the mirror onto a dark blue plain under a starless sky. About 50 m ahead is a square hole. Step off its edge and the harness catches on your cable: lower yourself 100 m to a concrete tunnel. A high screech greets you at the bottom, and a figure stands far down the tunnel before the seventh door. It is gone once you look away, or if you come close.
+
+Six doors line the tunnel on alternating sides; the fifth is locked. Room 3 holds a cot, cereal boxes, empty water bottles, a newspaper clipping and the field knife. Taking the knife is the turn: the crowd starts to build behind you, up to 37, something on the other side pulls at the cable, and far out on the plain a huge shape groans. Hold R to be reeled back: the cable drags you along the tunnel, hoists you up the shaft and pulls you over the plain to the mirror, where the test log is read back. Being Lost restarts the test.
+
+To change the layout, edit `tools/levels/gen_blue_world.py` and run it; it rewrites `scenes/blue/blue_world.tscn`.
 
 ## The Watchers
 
@@ -59,7 +74,7 @@ The Unclean only move when you are not watching them. They count as watched when
 
 The pistol never kills. A hit knocks a Watcher down for 8 seconds; it stays down while you watch it and is up the moment you look away. Every shot is loud: Watchers within 30 m hurry for a while, and another is drawn in from out of sight.
 
-The field knife isn't issued; in the test room it lies on the table by the mirror. When three or more Watchers have hold of you, mash E to saw free. Each press costs breath. Break free and they are shoved back and knocked down, and the hold resets.
+The field knife isn't issued: in the Blue world it lies in room 3; in the test room, on the table by the mirror. When three or more Watchers have hold of you, mash E to saw free. Each press costs breath. Break free and they are shoved back and knocked down, and the hold resets.
 
 ## Throwing and hiding
 
@@ -74,6 +89,7 @@ Models and sound effects are built by scripts so they can be regenerated:
 ```sh
 blender --background --python tools/blender/make_watcher.py -- assets/models/watcher.glb assets/source/watcher.blend
 blender --background --python tools/blender/make_props.py -- assets/models assets/source
+blender --background --python tools/blender/make_blue_world.py -- assets/models assets/source
 python tools/audio/make_sfx.py assets/audio
 ```
 
@@ -84,13 +100,17 @@ godot --headless --path . --fixed-fps 60 res://tests/tether_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/watcher_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/equipment_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/stealth_test.tscn
+godot --headless --path . --fixed-fps 60 res://tests/blue_test.tscn
 ```
 
 Each exits with 0 when every check passes. To grab a screenshot:
 
 ```sh
 godot --path . --fixed-fps 60 res://tests/screenshot_pose.tscn -- --screenshot=/path/shot.png --frames=480
+godot --path . --fixed-fps 60 res://tests/blue_shot.tscn -- --shot=tunnel --screenshot=/path/shot.png --frames=260
 ```
+
+`blue_shot` takes `--shot=plain|back|hole|shaft|tunnel|room3|figure`.
 
 ## License
 
