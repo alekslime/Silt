@@ -14,6 +14,7 @@ var failures := 0
 func _ready() -> void:
 	process_physics_priority = -10 # Move the player before it and the tether update.
 	room = ROOM.instantiate()
+	room.get_node("%Director").enabled = false # No crowd during cable checks.
 	add_child(room)
 	player = room.get_node("%Player")
 	tether = room.get_node("%Tether")

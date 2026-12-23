@@ -1,12 +1,19 @@
 extends Node
-## Gray-box test room for the core systems: PS1 view, player, wrist light
-## and tether. Reaching the mirror while reeling resets the run.
+## Gray-box test room for the core systems: PS1 view, player, wrist light,
+## tether and the Watchers. Reaching the mirror while reeling, or being
+## gathered by the crowd, resets the run.
+
+signal ready_to_play ## Navmesh baked and the crowd placed.
 
 @onready var player: Player = %Player
 @onready var tether: Tether = %Tether
+@onready var director: UncleanDirector = %Director
+@onready var navigation: NavigationRegion3D = %Navigation
+@onready var post: ShaderMaterial = $View.material
 @onready var hud: Hud = $HUD
 
 var _start: Transform3D
+var _was_gathering := false
 
 
 func _ready() -> void:
@@ -18,12 +25,40 @@ func _ready() -> void:
 	tether.limit_reached.connect(func(): hud.show_prompt("END OF CABLE", 2.0))
 	tether.tugged.connect(func(_s): hud.show_prompt("SOMETHING PULLED THE CABLE", 2.5))
 	player.battery_depleted.connect(func(): hud.show_prompt("LIGHT BATTERY DEAD", 3.0))
+	director.subject_lost.connect(_on_lost)
 	hud.show_prompt("WASD move · SHIFT sprint · F light · hold R to reel in", 6.0)
+	_bake_and_start.call_deferred()
+
+
+func _bake_and_start() -> void:
+	# CSG builds its mesh on the next frame; bake after that.
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var map := navigation.get_navigation_map()
+	navigation.bake_navigation_mesh(false)
+	# The map picks up the new navmesh on a later physics sync; wait until
+	# there is navmesh under the subject's feet.
+	for i in 120:
+		await get_tree().physics_frame
+		var here := player.global_position
+		if NavigationServer3D.map_get_closest_point(map, here).distance_to(here) < 1.0:
+			break
+	director.start()
+	ready_to_play.emit()
 
 
 func _physics_process(_delta: float) -> void:
 	if Input.is_action_just_pressed("debug_tug"):
 		tether.tug(5.0)
+
+
+func _process(_delta: float) -> void:
+	post.set_shader_parameter("signal_loss", director.signal_level())
+	hud.set_gather(director.gather)
+	var gathering := director.gather > 0.0 and director.close_count >= director.gather_count
+	if gathering and not _was_gathering:
+		hud.show_prompt("THEY HAVE HOLD OF YOU", 2.5)
+	_was_gathering = gathering
 
 
 func _on_reel_stopped(reason: StringName) -> void:
@@ -33,8 +68,20 @@ func _on_reel_stopped(reason: StringName) -> void:
 
 func _on_returned() -> void:
 	hud.flash_banner("SUBJECT RECOVERED")
+	_reset_run()
+
+
+func _on_lost() -> void:
+	hud.flash_banner("SUBJECT LOST", Color.BLACK, Color(0.75, 0.1, 0.08))
+	_reset_run()
+
+
+func _reset_run() -> void:
+	director.clear()
 	player.global_transform = _start
 	player.velocity = Vector3.ZERO
 	player.battery = 1.0
 	player.set_light(true)
 	tether.reset()
+	await get_tree().physics_frame
+	director.start()

@@ -13,6 +13,7 @@ var _clock: Label
 var _gauge: Label
 var _prompt: Label
 var _fade: ColorRect
+var _dark: ColorRect ## Closes in while the crowd has hold of you.
 var _banner: Label
 var _elapsed := 0.0
 var _prompt_timer := 0.0
@@ -40,6 +41,12 @@ func _ready() -> void:
 	_prompt = _label(root, font, 20, Color(0.95, 0.95, 0.95))
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_place(_prompt, Vector2(0.5, 1), Vector2(-450, -190), Vector2(900, 40))
+
+	_dark = ColorRect.new()
+	_dark.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_dark.color = Color(0, 0, 0, 0)
+	_dark.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_dark)
 
 	_fade = ColorRect.new()
 	_fade.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -82,13 +89,18 @@ func show_prompt(text: String, seconds := 2.0) -> void:
 	_prompt_timer = seconds
 
 
-func flash_banner(text: String) -> void:
+func flash_banner(text: String, bg := Color.WHITE, fg := Color(0.1, 0.1, 0.1)) -> void:
 	_banner.text = text
+	_banner.add_theme_color_override("font_color", fg)
+	_fade.color = Color(bg, 1.0)
 	var tw := create_tween()
-	_fade.color.a = 1.0
 	tw.tween_interval(1.4)
 	tw.tween_property(_fade, "color:a", 0.0, 1.2)
 	tw.parallel().tween_property(_banner, "modulate:a", 0.0, 1.2).from(1.0)
+
+
+func set_gather(v: float) -> void:
+	_dark.color.a = v * 0.85
 
 
 func _process(delta: float) -> void:

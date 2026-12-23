@@ -29,24 +29,41 @@ The main scene is a gray-box test room (`scenes/levels/test_room.tscn`).
 scenes/player/   first-person controller, stamina, head bob, lagging wrist light
 scenes/tether/   the cable: corner wrapping, length limit, reel, tug, drawing
 scenes/mirror/   mirror prop with the cable anchor
+scenes/unclean/  Watchers (move only when unseen) and the director (spawning, gathering)
 scenes/ui/       head-camera HUD and wrist gauge
 scenes/levels/   test room
 shaders/         ps1_world (vertex snap + procedural pixel texture), ps1_post (dither, colour depth, vignette, grain)
 materials/       gray-box materials using ps1_world
 scripts/core/    input map (registered in code), screenshot helper
-tests/           automated tether test, screenshot pose
+assets/models/   exported models (.glb)
+assets/source/   Blender sources (ignored by Godot)
+tools/blender/   scripts that build models, e.g. make_watcher.py
+tests/           automated tether and Watcher tests, screenshot pose
 docs/            design document
 ```
 
 The world renders in a `SubViewport` at 1/3 resolution (426×240 at 720p), scaled up with nearest filtering. The HUD draws at full resolution on top.
 
+## The Watchers
+
+The Unclean only move when you are not watching them. They count as watched when they are on screen, not behind a wall, and either in the wrist light's beam or within about 2 m. A few start out of sight, one more appears each time you turn far enough to look away, and one more every 30 seconds, up to 37. Three or more within reach take hold of you: the screen closes in and, after a few seconds, the subject is Lost. Fewer than three and the hold fades.
+
+## Models
+
+Models are built by Blender scripts so they can be regenerated:
+
+```sh
+blender --background --python tools/blender/make_watcher.py -- assets/models/watcher.glb assets/source/watcher.blend
+```
+
 ## Tests
 
 ```sh
 godot --headless --path . --fixed-fps 60 res://tests/tether_test.tscn
+godot --headless --path . --fixed-fps 60 res://tests/watcher_test.tscn
 ```
 
-Exits with 0 when every check passes. To grab a screenshot:
+Each exits with 0 when every check passes. To grab a screenshot:
 
 ```sh
 godot --path . --fixed-fps 60 res://tests/screenshot_pose.tscn -- --screenshot=/path/shot.png --frames=480
