@@ -147,10 +147,87 @@ def locker():
                                             [0.0] * int(0.25 * RATE) + rattle)]
 
 
+def screech():
+    """The 3.5 s high-pitched screech from the Blue test log."""
+    n = int(RATE * 3.5)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        f = 2400 + 600 * math.sin(2 * math.pi * 0.7 * t) + 150 * math.sin(2 * math.pi * 23 * t)
+        ph = 2 * math.pi * f * t
+        v = math.sin(ph) * 0.5 + math.sin(ph * 1.51) * 0.25 + math.sin(ph * 2.03) * 0.15
+        fade = min(1.0, t / 0.08) * min(1.0, (3.5 - t) / 0.15)
+        out.append(v * fade)
+    grit = [x * 0.2 for x in noise(n)]
+    return [math.tanh(1.6 * s) * 0.8 for s in mix(out, grit)]
+
+
+def wind_loop():
+    """8 s of low wind that loops seamlessly (cross-faded ends)."""
+    n = int(RATE * 8)
+    base = lowpass(noise(n + RATE), 260)
+    gust = [0.6 + 0.4 * math.sin(2 * math.pi * i / n * 3 + 1.3) * math.sin(2 * math.pi * i / n * 2) for i in range(n + RATE)]
+    raw = [b * g * 2.2 for b, g in zip(base, gust)]
+    fade = RATE
+    loop = raw[:n]
+    for i in range(fade):  # Cross-fade the tail into the head.
+        a = i / fade
+        loop[i] = raw[n + i] * (1 - a) + raw[i] * a
+    return loop
+
+
+def hum_loop():
+    """4 s of low electrical hum with a faint rattle, for the tunnel."""
+    n = int(RATE * 4)
+    hum = [math.sin(2 * math.pi * 50 * i / RATE) * 0.25 + math.sin(2 * math.pi * 100 * i / RATE) * 0.12
+           + math.sin(2 * math.pi * 150 * i / RATE) * 0.05 for i in range(n)]
+    air = [x * 0.6 for x in lowpass(noise(n), 400)]
+    return mix(hum, air)
+
+
+def door_open():
+    n = int(RATE * 1.3)
+    creak = []
+    for i in range(n):
+        t = i / RATE
+        f = 180 + 120 * math.sin(2 * math.pi * 1.6 * t) + 40 * math.sin(2 * math.pi * 9 * t)
+        amp = math.sin(math.pi * min(1.0, t / 1.1)) * 0.35
+        creak.append((math.sin(2 * math.pi * f * t) + 0.5 * math.sin(4 * math.pi * f * t)) * amp)
+    latch = [s * e * 0.6 for s, e in zip(noise(n), env(n, 0.0003, 0.015))]
+    return [math.tanh(1.4 * s) for s in mix(latch, creak)]
+
+
+def door_locked():
+    n = int(RATE * 0.5)
+    out = [0.0] * n
+    for k in range(3):
+        start = int(k * 0.12 * RATE)
+        for i in range(start, min(n, start + int(0.08 * RATE))):
+            t = (i - start) / RATE
+            out[i] += (math.sin(2 * math.pi * 210 * t) * 0.5 + rng.uniform(-0.3, 0.3)) * math.exp(-t / 0.025)
+    return [math.tanh(1.5 * s) for s in out]
+
+
+def groan():
+    """A distant, enormous groan for the crawler."""
+    n = int(RATE * 4.0)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        f = 38 + 10 * math.sin(2 * math.pi * 0.25 * t) + 4 * math.sin(2 * math.pi * 3.1 * t)
+        amp = math.sin(math.pi * t / 4.0) ** 1.5
+        out.append((math.sin(2 * math.pi * f * t) + 0.6 * math.sin(2 * math.pi * f * 2.02 * t)
+                    + 0.3 * math.sin(2 * math.pi * f * 3.1 * t)) * amp * 0.45)
+    rumble = [x * 0.5 for x in lowpass(noise(n), 120)]
+    return [math.tanh(1.3 * s) for s in mix(out, rumble)]
+
+
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "."
     os.makedirs(out, exist_ok=True)
     for name, fn in [("gunshot", gunshot), ("dry_click", dry_click), ("slash", slash),
                      ("thud", thud), ("pickup", pickup),
-                     ("glass_smash", glass_smash), ("can_clatter", can_clatter), ("locker", locker)]:
+                     ("glass_smash", glass_smash), ("can_clatter", can_clatter), ("locker", locker),
+                     ("screech", screech), ("wind_loop", wind_loop), ("hum_loop", hum_loop),
+                     ("door_open", door_open), ("door_locked", door_locked), ("groan", groan)]:
         write(os.path.join(out, f"{name}.wav"), fn())
