@@ -42,9 +42,10 @@ var reel_state := ReelState.IDLE
 var reel_charge := 0.0 ## 0..1 while CHARGING.
 var at_limit := false
 
-var _signs: Array[float] = [] # Wrap direction for each point (0 for the anchor).
+var _normals: Array[Vector3] = [] # Bend axis at each point (zero for the anchor).
 var _prev_attach := Vector3.ZERO
 var _still_time := 0.0
+var _hoisting := false
 var _mesh := ImmediateMesh.new()
 var _material := StandardMaterial3D.new()
 
@@ -66,7 +67,7 @@ func _ready() -> void:
 
 func reset() -> void:
 	points = [anchor.global_position]
-	_signs = [0.0]
+	_normals = [Vector3.ZERO]
 	_prev_attach = attach_position()
 	length = _compute_length(_prev_attach)
 	_set_reel_state(ReelState.IDLE)
@@ -118,10 +119,6 @@ func _ray(from: Vector3, to: Vector3) -> Dictionary:
 	return get_world_3d().direct_space_state.intersect_ray(q)
 
 
-static func _cross_y(u: Vector3, v: Vector3) -> float:
-	return u.z * v.x - u.x * v.z
-
-
 func _wrap(a: Vector3) -> void:
 	for _i in 4: # At most a few new corners per frame.
 		var last: Vector3 = points.back()
@@ -149,10 +146,9 @@ func _wrap(a: Vector3) -> void:
 		# corner off the face and sideways, perpendicular to the grazing line,
 		# toward the side that could still see the harness; that is away
 		# from the obstacle, so the next segment clears this edge.
+		# Works for any edge: a pillar's side, a doorframe, the lip of a shaft.
 		var along := hi - last
-		along.y = 0.0
 		var side := lo - hi
-		side.y = 0.0
 		if along.length() > 0.0001:
 			along = along.normalized()
 			side -= along * side.dot(along)
@@ -167,18 +163,21 @@ func _wrap(a: Vector3) -> void:
 func _add_point(corner: Vector3, a: Vector3) -> void:
 	var prev: Vector3 = points.back()
 	points.append(corner)
-	_signs.append(signf(_cross_y(corner - prev, a - corner)))
+	var n := (corner - prev).cross(a - corner)
+	_normals.append(n.normalized() if n.length() > 0.0001 else Vector3.ZERO)
 
 
 func _unwrap(a: Vector3) -> void:
 	while points.size() > 1:
 		var c: Vector3 = points[-1]
 		var p: Vector3 = points[-2]
-		var s := signf(_cross_y(c - p, a - c))
-		var swung_back := _signs[-1] == 0.0 or (s != 0.0 and s != _signs[-1])
+		# The cable unwraps once it has swung back past the corner: the bend
+		# now turns the other way around the same axis.
+		var n: Vector3 = _normals[-1]
+		var swung_back := n == Vector3.ZERO or (c - p).cross(a - c).dot(n) < 0.0
 		if swung_back and _ray(p, a).is_empty():
 			points.pop_back()
-			_signs.pop_back()
+			_normals.pop_back()
 		else:
 			return
 
@@ -202,7 +201,8 @@ func _enforce_limit() -> void:
 		return
 	var last: Vector3 = points.back()
 	var dir := last - a
-	dir.y = 0.0
+	if not player.is_rappelling():
+		dir.y = 0.0 # On foot the cable holds you back, it doesn't lift you.
 	if dir.length() < 0.001:
 		return
 	dir = dir.normalized()
@@ -230,17 +230,31 @@ func _update_reel(delta: float, a: Vector3) -> void:
 		if moving or not holding:
 			_stop_reel(&"moved" if moving else &"released")
 			return
+		# Pulled along the cable's path, up shafts included.
 		var target: Vector3 = points.back()
 		var to_target := target - a
-		to_target.y = 0.0
+		var flat := Vector2(to_target.x, to_target.z).length()
+		# Hanging below an edge (the lip of a shaft): hoist straight up until
+		# the feet clear it, then let go of that corner.
+		if points.size() > 1 and flat < 1.2 and (_hoisting or to_target.y > 0.3):
+			_hoisting = true
+			if a.y >= target.y + attach_offset.y + 0.1:
+				_hoisting = false
+				points.pop_back()
+				_normals.pop_back()
+				return
+			player.external_velocity = (Vector3.UP * 1.0 + Vector3(to_target.x, 0, to_target.z) * 0.5) \
+					.normalized() * reel_speed
+			return
 		if points.size() == 1:
+			to_target.y = 0.0 # The last stretch is along the ground to the mirror.
 			if to_target.length() < return_distance:
 				_stop_reel(&"returned")
 				returned.emit()
 				return
 		elif to_target.length() < 0.35:
 			points.pop_back()
-			_signs.pop_back()
+			_normals.pop_back()
 			return
 		player.external_velocity = to_target.normalized() * reel_speed
 		return
@@ -258,6 +272,7 @@ func _update_reel(delta: float, a: Vector3) -> void:
 	reel_charge = clampf(_still_time / still_time_to_reel, 0.0, 1.0)
 	if _still_time >= still_time_to_reel:
 		_set_reel_state(ReelState.REELING)
+		_hoisting = false
 		player.external_control = true
 		reel_started.emit()
 

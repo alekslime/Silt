@@ -17,6 +17,11 @@ signal battery_depleted
 @export var stamina_max := 6.0 ## Seconds of sprinting from full.
 @export var stamina_regen := 0.6 ## Seconds regained per second of not sprinting.
 
+@export_group("Rappel")
+@export var descend_speed := 3.0
+@export var fast_descend_speed := 6.0 ## Shift + S; costs breath.
+@export var climb_speed := 1.4
+
 @export_group("Head bob")
 @export var bob_frequency := 1.9
 @export var bob_amount := 0.035
@@ -37,6 +42,8 @@ var light_on := true
 var external_control := false
 var external_velocity := Vector3.ZERO
 var hiding: HidingSpot ## Set while inside a hiding spot.
+var shaft: ShaftZone ## Set while inside a shaft's volume.
+var rappelling := false
 
 var _exhausted := false
 var _bob_time := 0.0
@@ -78,16 +85,28 @@ func _physics_process(delta: float) -> void:
 		_follow_flashlight(delta)
 		return
 
+	var blend := 1.0 - exp(-acceleration * delta)
+	if external_control:
+		# Pulled by the cable, possibly straight up a shaft: no gravity.
+		velocity = velocity.lerp(external_velocity, blend)
+		_update_stamina(delta, false)
+		move_and_slide()
+		_follow_flashlight(delta)
+		return
+
+	if shaft and not rappelling and not is_on_floor():
+		start_rappel() # Stepped off the edge: the harness catches on the cable.
+	if rappelling:
+		_rappel(delta)
+		_follow_flashlight(delta)
+		return
+
 	var input := get_move_input()
 	var dir := (transform.basis * Vector3(input.x, 0.0, input.y)).normalized()
 	var sprinting := is_sprinting() and input.length() > 0.1
 	_update_stamina(delta, sprinting)
 
 	var target := dir * (sprint_speed if sprinting else walk_speed)
-	if external_control:
-		target = Vector3(external_velocity.x, 0.0, external_velocity.z)
-
-	var blend := 1.0 - exp(-acceleration * delta)
 	velocity.x = lerpf(velocity.x, target.x, blend)
 	velocity.z = lerpf(velocity.z, target.z, blend)
 	if not is_on_floor():
@@ -96,6 +115,46 @@ func _physics_process(delta: float) -> void:
 
 	_update_bob(delta)
 	_follow_flashlight(delta)
+
+
+func is_rappelling() -> bool:
+	return rappelling
+
+
+## Hang on the cable inside a shaft.
+func start_rappel() -> void:
+	rappelling = true
+	velocity = Vector3.ZERO
+
+
+## At the bottom of a shaft, on the floor: can grab the cable and climb.
+func can_climb() -> bool:
+	return shaft != null and not rappelling and is_on_floor()
+
+
+func start_climb() -> void:
+	start_rappel()
+	global_position.y += 0.1
+
+
+func _rappel(delta: float) -> void:
+	var input := get_move_input()
+	var vy := 0.0
+	var fast := false
+	if input.y > 0.1:
+		fast = Input.is_action_pressed("sprint") and not _exhausted
+		vy = -(fast_descend_speed if fast else descend_speed)
+	elif input.y < -0.1:
+		vy = climb_speed
+	_update_stamina(delta, fast)
+	velocity = Vector3(0, vy, 0)
+	move_and_slide()
+	if vy < 0.0 and is_on_floor():
+		rappelling = false # Reached the bottom.
+	elif shaft and global_position.y >= shaft.top_y - 1.0:
+		# Climbed out: step onto the rim.
+		rappelling = false
+		global_position = shaft.exit_point.global_position
 
 
 func _look(delta_px: Vector2) -> void:
