@@ -130,8 +130,9 @@ func _wrap(a: Vector3) -> void:
 			return
 		var lo := _prev_attach
 		if not _ray(last, lo).is_empty():
-			# No visible previous position (teleport): best effort.
-			_add_point(hit.position + hit.normal * corner_clearance, a)
+			# No visible previous position, e.g. after a teleport: there is no
+			# edge to wrap around, so let the cable pass through until line of
+			# sight comes back.
 			return
 		# Binary search for where line of sight broke.
 		var hi := a
