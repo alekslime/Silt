@@ -1,0 +1,151 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/levels/test_room.gd" id="1_room"]
+[ext_resource type="Shader" path="res://shaders/ps1_post.gdshader" id="2_post"]
+[ext_resource type="Material" path="res://materials/concrete_floor.tres" id="3_floor"]
+[ext_resource type="Material" path="res://materials/concrete_wall.tres" id="4_wall"]
+[ext_resource type="PackedScene" path="res://scenes/mirror/mirror.tscn" id="5_mirror"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="6_player"]
+[ext_resource type="Script" path="res://scenes/tether/tether.gd" id="7_tether"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="8_hud"]
+
+[sub_resource type="ShaderMaterial" id="ShaderMaterial_post"]
+shader = ExtResource("2_post")
+shader_parameter/color_levels = 32.0
+shader_parameter/dither_strength = 1.0
+shader_parameter/vignette = 0.45
+shader_parameter/grain = 0.05
+shader_parameter/chroma_split = 0.0025
+shader_parameter/tint = Vector3(0.85, 0.93, 1.12)
+shader_parameter/signal_loss = 0.0
+
+[sub_resource type="Environment" id="Environment_blue"]
+background_mode = 1
+background_color = Color(0.02, 0.03, 0.05, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.3, 0.38, 0.55, 1)
+ambient_light_energy = 0.5
+tonemap_mode = 2
+fog_enabled = true
+fog_light_color = Color(0.06, 0.08, 0.12, 1)
+fog_density = 0.03
+volumetric_fog_enabled = true
+volumetric_fog_density = 0.015
+volumetric_fog_albedo = Color(0.75, 0.8, 0.9, 1)
+volumetric_fog_length = 40.0
+
+[node name="TestRoom" type="Node"]
+script = ExtResource("1_room")
+
+[node name="View" type="SubViewportContainer" parent="."]
+texture_filter = 1
+material = SubResource("ShaderMaterial_post")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+stretch = true
+stretch_shrink = 3
+
+[node name="SubViewport" type="SubViewport" parent="View"]
+handle_input_locally = false
+audio_listener_enable_3d = true
+size = Vector2i(426, 240)
+render_target_update_mode = 4
+
+[node name="World" type="Node3D" parent="View/SubViewport"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="View/SubViewport/World"]
+environment = SubResource("Environment_blue")
+
+[node name="Level" type="CSGCombiner3D" parent="View/SubViewport/World"]
+use_collision = true
+
+[node name="Floor" type="CSGBox3D" parent="View/SubViewport/World/Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, 0)
+size = Vector3(42, 1, 42)
+material = ExtResource("3_floor")
+
+[node name="Ceiling" type="CSGBox3D" parent="View/SubViewport/World/Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.5, 0)
+size = Vector3(42, 1, 42)
+material = ExtResource("4_wall")
+
+[node name="WallNorth" type="CSGBox3D" parent="View/SubViewport/World/Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -20.5)
+size = Vector3(42, 4, 1)
+material = ExtResource("4_wall")
+
+[node name="WallSouth" type="CSGBox3D" parent="View/SubViewport/World/Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 20.5)
+size = Vector3(42, 4, 1)
+material = ExtResource("4_wall")
+
+[node name="WallEast" type="CSGBox3D" parent="View/SubViewport/World/Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 20.5, 2, 0)
+size = Vector3(1, 4, 42)
+material = ExtResource("4_wall")
+
+[node name="WallWest" type="CSGBox3D" parent="View/SubViewport/World/Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -20.5, 2, 0)
+size = Vector3(1, 4, 42)
+material = ExtResource("4_wall")
+
+[node name="Pillar1" type="CSGBox3D" parent="View/SubViewport/World/Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, 8)
+size = Vector3(1.2, 4, 1.2)
+material = ExtResource("4_wall")
+
+[node name="Pillar2" type="CSGBox3D" parent="View/SubViewport/World/Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -6, 2, 2)
+size = Vector3(1.2, 4, 1.2)
+material = ExtResource("4_wall")
+
+[node name="Pillar3" type="CSGBox3D" parent="View/SubViewport/World/Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 6, 2, -4)
+size = Vector3(1.2, 4, 1.2)
+material = ExtResource("4_wall")
+
+[node name="Pillar4" type="CSGBox3D" parent="View/SubViewport/World/Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -9, 2, -15)
+size = Vector3(1.2, 4, 1.2)
+material = ExtResource("4_wall")
+
+[node name="WallL" type="CSGBox3D" parent="View/SubViewport/World/Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 2, 6)
+size = Vector3(8, 4, 0.4)
+material = ExtResource("4_wall")
+
+[node name="DividerWest" type="CSGBox3D" parent="View/SubViewport/World/Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.5, 2, -10)
+size = Vector3(19, 4, 0.4)
+material = ExtResource("4_wall")
+
+[node name="DividerEast" type="CSGBox3D" parent="View/SubViewport/World/Level"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.5, 2, -10)
+size = Vector3(19, 4, 0.4)
+material = ExtResource("4_wall")
+
+[node name="Mirror" parent="View/SubViewport/World" instance=ExtResource("5_mirror")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 19.5)
+
+[node name="MirrorLight" type="OmniLight3D" parent="View/SubViewport/World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2, 17)
+light_color = Color(0.55, 0.68, 1, 1)
+light_energy = 0.8
+omni_range = 9.0
+
+[node name="Player" parent="View/SubViewport/World" instance=ExtResource("6_player")]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, 17)
+
+[node name="Tether" type="Node3D" parent="View/SubViewport/World"]
+unique_name_in_owner = true
+script = ExtResource("7_tether")
+player_path = NodePath("../Player")
+anchor_path = NodePath("../Mirror/Anchor")
+max_length = 60.0
+
+[node name="HUD" parent="." instance=ExtResource("8_hud")]

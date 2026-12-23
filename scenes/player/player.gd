@@ -1,0 +1,180 @@
+class_name Player
+extends CharacterBody3D
+## First-person test subject: walk, sprint with stamina, head bob,
+## and a battery-powered wrist light that lags slightly behind the view.
+##
+## While the tether is reeling, `external_control` is set and the player
+## is moved by `external_velocity` instead of their own input.
+
+signal flashlight_toggled(on: bool)
+signal battery_depleted
+
+@export_group("Movement")
+@export var walk_speed := 2.6
+@export var sprint_speed := 4.6
+@export var acceleration := 10.0
+@export var mouse_sensitivity := 0.0022
+@export var stamina_max := 6.0 ## Seconds of sprinting from full.
+@export var stamina_regen := 0.6 ## Seconds regained per second of not sprinting.
+
+@export_group("Head bob")
+@export var bob_frequency := 1.9
+@export var bob_amount := 0.035
+
+@export_group("Wrist light")
+@export var battery_seconds := 420.0 ## Full battery lasts this long while on.
+@export var light_energy := 6.0
+@export var light_lag := 12.0 ## Higher = follows the view more tightly.
+
+@onready var head: Node3D = $Head
+@onready var camera: Camera3D = $Head/Camera3D
+@onready var flashlight: SpotLight3D = $Flashlight
+
+var stamina := 0.0
+var battery := 1.0 ## 0..1
+var light_on := true
+var external_control := false
+var external_velocity := Vector3.ZERO
+
+var _exhausted := false
+var _bob_time := 0.0
+var _head_base_y := 0.0
+var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
+
+
+func _ready() -> void:
+	stamina = stamina_max
+	_head_base_y = head.position.y
+	flashlight.top_level = true
+	_snap_flashlight()
+	Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+func get_move_input() -> Vector2:
+	return Input.get_vector("move_left", "move_right", "move_forward", "move_back")
+
+
+func wants_to_move() -> bool:
+	return get_move_input().length() > 0.1
+
+
+func horizontal_speed() -> float:
+	return Vector2(velocity.x, velocity.z).length()
+
+
+func is_sprinting() -> bool:
+	return Input.is_action_pressed("sprint") and get_move_input().y < -0.1 \
+			and not _exhausted and not external_control
+
+
+func _physics_process(delta: float) -> void:
+	_look(Inputs.consume_look())
+	_update_light(delta)
+
+	var input := get_move_input()
+	var dir := (transform.basis * Vector3(input.x, 0.0, input.y)).normalized()
+	var sprinting := is_sprinting() and input.length() > 0.1
+	_update_stamina(delta, sprinting)
+
+	var target := dir * (sprint_speed if sprinting else walk_speed)
+	if external_control:
+		target = Vector3(external_velocity.x, 0.0, external_velocity.z)
+
+	var blend := 1.0 - exp(-acceleration * delta)
+	velocity.x = lerpf(velocity.x, target.x, blend)
+	velocity.z = lerpf(velocity.z, target.z, blend)
+	if not is_on_floor():
+		velocity.y -= _gravity * delta
+	move_and_slide()
+
+	_update_bob(delta)
+	_follow_flashlight(delta)
+
+
+func _look(delta_px: Vector2) -> void:
+	if delta_px == Vector2.ZERO:
+		return
+	rotate_y(-delta_px.x * mouse_sensitivity)
+	head.rotate_x(-delta_px.y * mouse_sensitivity)
+	head.rotation.x = clampf(head.rotation.x, deg_to_rad(-85), deg_to_rad(85))
+
+
+func _update_stamina(delta: float, sprinting: bool) -> void:
+	if sprinting:
+		stamina = maxf(stamina - delta, 0.0)
+		if stamina == 0.0:
+			_exhausted = true
+	else:
+		stamina = minf(stamina + delta * stamina_regen, stamina_max)
+		if _exhausted and stamina > stamina_max * 0.4:
+			_exhausted = false
+
+
+func _update_bob(delta: float) -> void:
+	var speed := horizontal_speed()
+	if is_on_floor() and speed > 0.3 and not external_control:
+		_bob_time += delta * bob_frequency * (speed / walk_speed) * TAU
+	else:
+		_bob_time = lerpf(_bob_time, roundf(_bob_time / PI) * PI, 1.0 - exp(-6.0 * delta))
+	head.position.y = _head_base_y + sin(_bob_time) * bob_amount
+	head.position.x = cos(_bob_time * 0.5) * bob_amount * 0.6
+
+
+func _update_light(delta: float) -> void:
+	if Input.is_action_just_pressed("flashlight"):
+		set_light(not light_on)
+	if light_on:
+		battery = maxf(battery - delta / battery_seconds, 0.0)
+		if battery == 0.0:
+			set_light(false)
+			battery_depleted.emit()
+	var energy := light_energy
+	if battery < 0.15:
+		# Weak battery: dimmer and flickering.
+		energy *= lerpf(0.35, 1.0, battery / 0.15)
+		if randf() < 0.06:
+			energy *= randf_range(0.0, 0.6)
+	flashlight.light_energy = energy if light_on else 0.0
+
+
+func set_light(on: bool) -> void:
+	if on and battery <= 0.0:
+		return
+	light_on = on
+	flashlight.visible = on
+	flashlight_toggled.emit(on)
+
+
+func _flashlight_target() -> Transform3D:
+	var t := camera.global_transform
+	t.origin += t.basis * Vector3(0.12, -0.18, 0.0)
+	return t
+
+
+func _snap_flashlight() -> void:
+	flashlight.global_transform = _flashlight_target()
+
+
+func _follow_flashlight(delta: float) -> void:
+	var target := _flashlight_target()
+	var w := 1.0 - exp(-light_lag * delta)
+	var q := flashlight.global_basis.get_rotation_quaternion().slerp(
+			target.basis.get_rotation_quaternion(), w)
+	flashlight.global_transform = Transform3D(Basis(q), target.origin)
+
+
+## True if `point` is inside the wrist light's beam and not blocked by walls.
+## Unclean use this to decide whether they are being watched in the light.
+func is_point_lit(point: Vector3) -> bool:
+	if not light_on:
+		return false
+	var origin := flashlight.global_position
+	var to_point := point - origin
+	var dist := to_point.length()
+	if dist > flashlight.spot_range:
+		return false
+	var forward := -flashlight.global_basis.z
+	if forward.angle_to(to_point) > deg_to_rad(flashlight.spot_angle):
+		return false
+	var query := PhysicsRayQueryParameters3D.create(origin, point, 1)
+	return get_world_3d().direct_space_state.intersect_ray(query).is_empty()
