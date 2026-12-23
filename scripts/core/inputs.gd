@@ -18,7 +18,13 @@ const ACTIONS := {
 	"debug_tug": [KEY_T],
 }
 
+const MOUSE_ACTIONS := {
+	"fire": MOUSE_BUTTON_LEFT,
+}
+
 var _look := Vector2.ZERO
+## When a click last recaptured the mouse. Gameplay ignores that click.
+var last_recapture_ms := -100000
 
 
 func _ready() -> void:
@@ -31,6 +37,13 @@ func _ready() -> void:
 			var ev := InputEventKey.new()
 			ev.physical_keycode = key
 			InputMap.action_add_event(action, ev)
+	for action: String in MOUSE_ACTIONS:
+		if InputMap.has_action(action):
+			continue
+		InputMap.add_action(action)
+		var mb := InputEventMouseButton.new()
+		mb.button_index = MOUSE_ACTIONS[action]
+		InputMap.action_add_event(action, mb)
 
 
 func _input(event: InputEvent) -> void:
@@ -40,8 +53,14 @@ func _input(event: InputEvent) -> void:
 	elif event is InputEventMouseButton and event.is_pressed():
 		if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 			Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+			last_recapture_ms = Time.get_ticks_msec()
 	elif event.is_action_pressed("pause"):
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+
+
+## True if the click this frame only recaptured the mouse.
+func is_recapture_click() -> bool:
+	return Time.get_ticks_msec() - last_recapture_ms < 150
 
 
 ## Returns the mouse movement since the last call, in pixels.

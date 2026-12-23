@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scenes/unclean/watcher.gd" id="1_watcher"]
 [ext_resource type="PackedScene" path="res://assets/models/watcher.glb" id="2_model"]
+[ext_resource type="AudioStream" path="res://assets/audio/thud.wav" id="3_thud"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.3
@@ -23,3 +24,7 @@ path_desired_distance = 0.6
 target_desired_distance = 1.0
 radius = 0.35
 height = 1.85
+
+[node name="Thud" type="AudioStreamPlayer3D" parent="."]
+stream = ExtResource("3_thud")
+unit_size = 6.0

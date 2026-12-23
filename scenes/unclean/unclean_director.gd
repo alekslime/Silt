@@ -24,6 +24,8 @@ signal watcher_spawned(w: Watcher)
 @export var gather_count := 3
 @export var gather_time := 3.5 ## Seconds held by a full gathering until Lost.
 @export var separation_radius := 0.9
+@export var noise_alert_seconds := 6.0
+@export var noise_spawns := 1 ## Extra Watchers drawn in by a gunshot.
 
 var player: Player
 var watchers: Array[Watcher] = []
@@ -38,6 +40,7 @@ var _rng := RandomNumberGenerator.new()
 
 
 func _ready() -> void:
+	add_to_group(&"unclean_director")
 	player = get_node(player_path) as Player
 	_last_yaw = player.rotation.y
 
@@ -95,6 +98,31 @@ func try_spawn() -> Watcher:
 	return null
 
 
+## A loud noise (a gunshot) at `pos`: every Watcher within `radius` hurries,
+## and more are drawn in from out of sight.
+func make_noise(pos: Vector3, radius: float) -> void:
+	for w in watchers:
+		if w.global_position.distance_to(pos) <= radius:
+			w.alert(noise_alert_seconds)
+	if enabled:
+		for i in noise_spawns:
+			try_spawn()
+
+
+## Watchers standing within `radius` of the subject (not the ones knocked down).
+func watchers_near_player(radius: float) -> Array[Watcher]:
+	var out: Array[Watcher] = []
+	for w in watchers:
+		if not w.is_down() and w.flat_distance_to_player() <= radius:
+			out.append(w)
+	return out
+
+
+## Breaks the crowd's hold: the gathering resets.
+func break_hold() -> void:
+	gather = 0.0
+
+
 ## Steering push away from nearby Watchers, so a crowd rings the subject
 ## instead of stacking on one spot.
 func separation(w: Watcher) -> Vector3:
@@ -114,6 +142,8 @@ func separation(w: Watcher) -> Vector3:
 func signal_level() -> float:
 	var nearest := INF
 	for w in watchers:
+		if w.is_down():
+			continue
 		nearest = minf(nearest, w.global_position.distance_to(player.global_position))
 	var proximity := clampf(1.0 - (nearest - 1.5) / 6.0, 0.0, 1.0) * 0.45
 	return maxf(proximity, gather)
@@ -141,10 +171,7 @@ func _update_spawning(delta: float) -> void:
 
 
 func _update_gathering(delta: float) -> void:
-	close_count = 0
-	for w in watchers:
-		if w.flat_distance_to_player() <= grab_radius:
-			close_count += 1
+	close_count = watchers_near_player(grab_radius).size()
 	if close_count >= gather_count:
 		gather = minf(gather + delta / gather_time, 1.0)
 	else:

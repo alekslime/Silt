@@ -29,6 +29,7 @@ signal battery_depleted
 @onready var head: Node3D = $Head
 @onready var camera: Camera3D = $Head/Camera3D
 @onready var flashlight: SpotLight3D = $Flashlight
+@onready var equipment: Equipment = $Head/Camera3D/Equipment
 
 var stamina := 0.0
 var battery := 1.0 ## 0..1
@@ -147,7 +148,7 @@ func set_light(on: bool) -> void:
 
 func _flashlight_target() -> Transform3D:
 	var t := camera.global_transform
-	t.origin += t.basis * Vector3(0.12, -0.18, 0.0)
+	t.origin += t.basis * Vector3(-0.16, -0.16, -0.05) # Left wrist; the gun is in the right hand.
 	return t
 
 

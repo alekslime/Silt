@@ -15,6 +15,7 @@ var _prompt: Label
 var _fade: ColorRect
 var _dark: ColorRect ## Closes in while the crowd has hold of you.
 var _banner: Label
+var _dot: ColorRect ## Aiming dot while the pistol is out.
 var _elapsed := 0.0
 var _prompt_timer := 0.0
 
@@ -36,7 +37,13 @@ func _ready() -> void:
 	_place(_clock, Vector2(1, 0), Vector2(-300, 20), Vector2(272, 40))
 
 	_gauge = _label(root, font, 18, Color(0.85, 0.82, 0.6))
-	_place(_gauge, Vector2(0, 1), Vector2(28, -130), Vector2(520, 110))
+	_place(_gauge, Vector2(0, 1), Vector2(28, -176), Vector2(520, 156))
+
+	_dot = ColorRect.new()
+	_dot.color = Color(0.95, 0.92, 0.85, 0.55)
+	_dot.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	root.add_child(_dot)
+	_place(_dot, Vector2(0.5, 0.5), Vector2(-2, -2), Vector2(4, 4))
 
 	_prompt = _label(root, font, 20, Color(0.95, 0.95, 0.95))
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
@@ -116,16 +123,37 @@ func _process(delta: float) -> void:
 		var light := "LIGHT  %5d %%  %s" % [roundi(player.battery * 100.0), _bar(player.battery)]
 		var stam := "BREATH        %s" % _bar(player.stamina / player.stamina_max)
 		var bends := "BENDS  %d" % tether.corner_count()
-		_gauge.text = "\n".join([cable, light, stam, bends])
+		var lines := [cable, light, stam, bends]
+		var eq := player.equipment
+		lines.append("9MM    %s" % (("%d / 24" % eq.rounds) if eq.has_pistol else "—"))
+		lines.append("KNIFE  %s" % ("YES" if eq.has_knife else "—"))
+		_gauge.text = "\n".join(lines)
+		_dot.visible = eq.has_pistol
 		_gauge.add_theme_color_override("font_color",
 				Color(0.95, 0.35, 0.25) if tether.at_limit else Color(0.85, 0.82, 0.6))
 
 	_prompt_timer -= delta
-	var reel_text := _reel_text()
-	if reel_text != "":
-		_prompt.text = reel_text
+	var live := _live_prompt()
+	if live != "":
+		_prompt.text = live
 	elif _prompt_timer <= 0.0:
 		_prompt.text = ""
+
+
+## Prompts that last as long as their situation does, most urgent first.
+func _live_prompt() -> String:
+	if player:
+		var eq := player.equipment
+		if eq.is_held():
+			if eq.has_knife:
+				return "MASH E — CUT FREE  " + _bar(eq.struggle)
+			return "THEY HAVE HOLD OF YOU — NOTHING TO CUT FREE WITH"
+	var reel := _reel_text()
+	if reel != "":
+		return reel
+	if player and player.equipment.looking_at:
+		return "E — TAKE " + player.equipment.looking_at.display_name
+	return ""
 
 
 func _reel_text() -> String:

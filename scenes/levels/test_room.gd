@@ -13,7 +13,6 @@ signal ready_to_play ## Navmesh baked and the crowd placed.
 @onready var hud: Hud = $HUD
 
 var _start: Transform3D
-var _was_gathering := false
 
 
 func _ready() -> void:
@@ -26,6 +25,10 @@ func _ready() -> void:
 	tether.tugged.connect(func(_s): hud.show_prompt("SOMETHING PULLED THE CABLE", 2.5))
 	player.battery_depleted.connect(func(): hud.show_prompt("LIGHT BATTERY DEAD", 3.0))
 	director.subject_lost.connect(_on_lost)
+	var eq := player.equipment
+	eq.broke_free.connect(func(): hud.show_prompt("CUT FREE", 2.0))
+	eq.dry_fired.connect(func(): hud.show_prompt("EMPTY", 1.5))
+	eq.picked_up.connect(func(item): hud.show_prompt("TOOK " + String(item).to_upper(), 2.0))
 	hud.show_prompt("WASD move · SHIFT sprint · F light · hold R to reel in", 6.0)
 	_bake_and_start.call_deferred()
 
@@ -55,10 +58,6 @@ func _physics_process(_delta: float) -> void:
 func _process(_delta: float) -> void:
 	post.set_shader_parameter("signal_loss", director.signal_level())
 	hud.set_gather(director.gather)
-	var gathering := director.gather > 0.0 and director.close_count >= director.gather_count
-	if gathering and not _was_gathering:
-		hud.show_prompt("THEY HAVE HOLD OF YOU", 2.5)
-	_was_gathering = gathering
 
 
 func _on_reel_stopped(reason: StringName) -> void:
@@ -82,6 +81,7 @@ func _reset_run() -> void:
 	player.velocity = Vector3.ZERO
 	player.battery = 1.0
 	player.set_light(true)
+	player.equipment.rounds = 24 # A new run is a new subject. The knife stays found.
 	tether.reset()
 	await get_tree().physics_frame
 	director.start()

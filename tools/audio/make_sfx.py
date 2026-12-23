@@ -1,0 +1,111 @@
+"""Synthesizes the placeholder sound effects as 22.05 kHz mono WAVs.
+
+Run:  python tools/audio/make_sfx.py assets/audio
+
+Low sample rate and a little bit-crush on purpose: it matches the PS1 look.
+Pure standard library, deterministic (fixed seed).
+"""
+import math
+import os
+import random
+import struct
+import sys
+import wave
+
+RATE = 22050
+rng = random.Random(93)
+
+
+def write(path, samples, crush_bits=10):
+    step = 2 ** (16 - crush_bits)
+    with wave.open(path, "wb") as w:
+        w.setnchannels(1)
+        w.setsampwidth(2)
+        w.setframerate(RATE)
+        frames = bytearray()
+        for s in samples:
+            v = int(max(-1.0, min(1.0, s)) * 32767)
+            v = (v // step) * step
+            frames += struct.pack("<h", v)
+        w.writeframes(bytes(frames))
+    print(f"{path}: {len(samples) / RATE:.2f} s")
+
+
+def lowpass(samples, cutoff):
+    a = 1.0 - math.exp(-2.0 * math.pi * cutoff / RATE)
+    out, y = [], 0.0
+    for s in samples:
+        y += a * (s - y)
+        out.append(y)
+    return out
+
+
+def noise(n):
+    return [rng.uniform(-1, 1) for _ in range(n)]
+
+
+def env(n, attack, decay):
+    """Linear attack (s), exponential decay time constant (s)."""
+    a = max(1, int(attack * RATE))
+    return [(i / a) if i < a else math.exp(-(i - a) / (decay * RATE)) for i in range(n)]
+
+
+def mix(*tracks):
+    n = max(len(t) for t in tracks)
+    return [sum(t[i] if i < len(t) else 0.0 for t in tracks) for i in range(n)]
+
+
+def gunshot():
+    n = int(RATE * 1.1)
+    crack = [s * e for s, e in zip(noise(n), env(n, 0.0005, 0.035))]
+    body = [s * e * 0.9 for s, e in zip(lowpass(noise(n), 1400), env(n, 0.001, 0.12))]
+    thump = [math.sin(2 * math.pi * (70 - 30 * i / n) * i / RATE) * e
+             for i, e in enumerate(env(n, 0.001, 0.09))]
+    tail = [s * e * 0.35 for s, e in zip(lowpass(noise(n), 500), env(n, 0.02, 0.35))]  # room
+    return [math.tanh(1.8 * s) for s in mix(crack, body, thump, tail)]
+
+
+def dry_click():
+    n = int(RATE * 0.12)
+    a = [s * e for s, e in zip(noise(n), env(n, 0.0002, 0.004))]
+    b = [s * e * 0.6 for s, e in zip(lowpass(noise(n), 3000), env(n, 0.0002, 0.012))]
+    b = [0.0] * int(RATE * 0.03) + b
+    return mix(a, b)
+
+
+def slash():
+    n = int(RATE * 0.32)
+    out = []
+    raw = noise(n)
+    y = 0.0
+    for i, s in enumerate(raw):
+        t = i / n
+        cutoff = 600 + 5000 * math.sin(math.pi * t)          # sweep up then down
+        a = 1.0 - math.exp(-2.0 * math.pi * cutoff / RATE)
+        y += a * (s - y)
+        out.append(y * math.sin(math.pi * t) ** 1.5 * 0.9)
+    return out
+
+
+def thud():
+    n = int(RATE * 0.7)
+    low = [math.sin(2 * math.pi * (55 - 20 * i / n) * i / RATE) * e
+           for i, e in enumerate(env(n, 0.002, 0.15))]
+    hit = [s * e * 0.5 for s, e in zip(lowpass(noise(n), 900), env(n, 0.001, 0.05))]
+    return [math.tanh(1.5 * s) for s in mix(low, hit)]
+
+
+def pickup():
+    n = int(RATE * 0.35)
+    a = [math.sin(2 * math.pi * 1800 * i / RATE) * e * 0.4 for i, e in enumerate(env(n, 0.001, 0.06))]
+    b = [math.sin(2 * math.pi * 2650 * i / RATE) * e * 0.3 for i, e in enumerate(env(n, 0.001, 0.09))]
+    scrape = [s * e * 0.3 for s, e in zip(lowpass(noise(n), 2500), env(n, 0.01, 0.05))]
+    return mix(a, b, scrape)
+
+
+if __name__ == "__main__":
+    out = sys.argv[1] if len(sys.argv) > 1 else "."
+    os.makedirs(out, exist_ok=True)
+    for name, fn in [("gunshot", gunshot), ("dry_click", dry_click), ("slash", slash),
+                     ("thud", thud), ("pickup", pickup)]:
+        write(os.path.join(out, f"{name}.wav"), fn())
