@@ -20,6 +20,7 @@ const ACTIONS := {
 
 const MOUSE_ACTIONS := {
 	"fire": MOUSE_BUTTON_LEFT,
+	"throw": MOUSE_BUTTON_RIGHT,
 }
 
 var _look := Vector2.ZERO

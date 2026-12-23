@@ -11,6 +11,9 @@
 [ext_resource type="Script" path="res://scenes/unclean/unclean_director.gd" id="9_director"]
 [ext_resource type="PackedScene" path="res://scenes/pickups/knife_pickup.tscn" id="10_knife"]
 [ext_resource type="Material" path="res://materials/metal_dark.tres" id="11_metal"]
+[ext_resource type="PackedScene" path="res://scenes/hiding/locker.tscn" id="12_locker"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/bottle_pickup.tscn" id="13_bottle"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/can_pickup.tscn" id="14_can"]
 
 [sub_resource type="ShaderMaterial" id="ShaderMaterial_post"]
 shader = ExtResource("2_post")
@@ -147,6 +150,24 @@ material = ExtResource("4_wall")
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3, 0.4, 14.5)
 size = Vector3(1.2, 0.8, 0.7)
 material = ExtResource("11_metal")
+
+[node name="LockerA" parent="View/SubViewport/World/Navigation" instance=ExtResource("12_locker")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -19.6, 0, 12)
+
+[node name="LockerB" parent="View/SubViewport/World/Navigation" instance=ExtResource("12_locker")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, -19.6, 0, 10.8)
+
+[node name="BottlePickup" parent="View/SubViewport/World" instance=ExtResource("13_bottle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -2.55, 0.8, 14.35)
+
+[node name="BottlePickup2" parent="View/SubViewport/World" instance=ExtResource("13_bottle")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.45, 0.8, 14.7)
+
+[node name="CanPickup" parent="View/SubViewport/World" instance=ExtResource("14_can")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.2, 0, 13.4)
+
+[node name="CanPickup2" parent="View/SubViewport/World" instance=ExtResource("14_can")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 2.6, 0, 13.0)
 
 [node name="KnifePickup" parent="View/SubViewport/World" instance=ExtResource("10_knife")]
 transform = Transform3D(0.8, 0, 0.6, 0, 1, 0, -0.6, 0, 0.8, -3, 0.8, 14.5)

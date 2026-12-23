@@ -223,7 +223,7 @@ func _set_reel_state(s: ReelState) -> void:
 
 
 func _update_reel(delta: float, a: Vector3) -> void:
-	var holding := Input.is_action_pressed("reel")
+	var holding := Input.is_action_pressed("reel") and not player.is_hidden()
 	var moving := player.wants_to_move()
 
 	if reel_state == ReelState.REELING:

@@ -16,6 +16,7 @@ var _fade: ColorRect
 var _dark: ColorRect ## Closes in while the crowd has hold of you.
 var _banner: Label
 var _dot: ColorRect ## Aiming dot while the pistol is out.
+var _vents: ColorRect ## The view out of a hiding spot.
 var _elapsed := 0.0
 var _prompt_timer := 0.0
 
@@ -37,7 +38,7 @@ func _ready() -> void:
 	_place(_clock, Vector2(1, 0), Vector2(-300, 20), Vector2(272, 40))
 
 	_gauge = _label(root, font, 18, Color(0.85, 0.82, 0.6))
-	_place(_gauge, Vector2(0, 1), Vector2(28, -176), Vector2(520, 156))
+	_place(_gauge, Vector2(0, 1), Vector2(28, -198), Vector2(620, 178))
 
 	_dot = ColorRect.new()
 	_dot.color = Color(0.95, 0.92, 0.85, 0.55)
@@ -48,6 +49,16 @@ func _ready() -> void:
 	_prompt = _label(root, font, 20, Color(0.95, 0.95, 0.95))
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_place(_prompt, Vector2(0.5, 1), Vector2(-450, -190), Vector2(900, 40))
+
+	_vents = ColorRect.new()
+	_vents.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_vents.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	var vent_mat := ShaderMaterial.new()
+	vent_mat.shader = preload("res://shaders/vent_slats.gdshader")
+	_vents.material = vent_mat
+	_vents.visible = false
+	root.add_child(_vents)
+	root.move_child(_vents, 0) # Under the text.
 
 	_dark = ColorRect.new()
 	_dark.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -127,8 +138,11 @@ func _process(delta: float) -> void:
 		var eq := player.equipment
 		lines.append("9MM    %s" % (("%d / 24" % eq.rounds) if eq.has_pistol else "—"))
 		lines.append("KNIFE  %s" % ("YES" if eq.has_knife else "—"))
+		var carried := ", ".join(eq.throwables.map(func(i): return String(i).to_upper()))
+		lines.append("THROW  %s" % (carried if carried != "" else "—"))
 		_gauge.text = "\n".join(lines)
-		_dot.visible = eq.has_pistol
+		_dot.visible = eq.has_pistol and not player.is_hidden()
+		_vents.visible = player.is_hidden()
 		_gauge.add_theme_color_override("font_color",
 				Color(0.95, 0.35, 0.25) if tether.at_limit else Color(0.85, 0.82, 0.6))
 
@@ -144,6 +158,8 @@ func _process(delta: float) -> void:
 func _live_prompt() -> String:
 	if player:
 		var eq := player.equipment
+		if player.is_hidden():
+			return "E — STEP OUT"
 		if eq.is_held():
 			if eq.has_knife:
 				return "MASH E — CUT FREE  " + _bar(eq.struggle)
@@ -152,7 +168,7 @@ func _live_prompt() -> String:
 	if reel != "":
 		return reel
 	if player and player.equipment.looking_at:
-		return "E — TAKE " + player.equipment.looking_at.display_name
+		return "E — " + player.equipment.looking_at_prompt()
 	return ""
 
 

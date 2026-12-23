@@ -29,6 +29,8 @@ func _ready() -> void:
 	eq.broke_free.connect(func(): hud.show_prompt("CUT FREE", 2.0))
 	eq.dry_fired.connect(func(): hud.show_prompt("EMPTY", 1.5))
 	eq.picked_up.connect(func(item): hud.show_prompt("TOOK " + String(item).to_upper(), 2.0))
+	eq.hands_full.connect(func(): hud.show_prompt("HANDS FULL", 1.5))
+	eq.exit_blocked.connect(func(): hud.show_prompt("SOMETHING IS STANDING RIGHT OUTSIDE", 2.5))
 	hud.show_prompt("WASD move · SHIFT sprint · F light · hold R to reel in", 6.0)
 	_bake_and_start.call_deferred()
 

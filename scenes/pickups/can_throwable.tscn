@@ -1,0 +1,30 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/pickups/throwable.gd" id="1_throw"]
+[ext_resource type="PackedScene" path="res://assets/models/can.glb" id="2_model"]
+[ext_resource type="AudioStream" path="res://assets/audio/can_clatter.wav" id="3_snd"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/can_pickup.tscn" id="4_pickup"]
+
+[sub_resource type="CylinderShape3D" id="CylinderShape3D_c"]
+height = 0.11
+radius = 0.04
+
+[node name="CanThrowable" type="RigidBody3D"]
+collision_layer = 32
+collision_mask = 1
+mass = 0.4
+linear_damp = 0.6
+angular_damp = 3.0
+script = ExtResource("1_throw")
+item = &"can"
+breaks = false
+noise_radius = 12.0
+lure_seconds = 6.0
+min_impact_speed = 2.5
+impact_sound = ExtResource("3_snd")
+pickup_scene = ExtResource("4_pickup")
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+shape = SubResource("CylinderShape3D_c")
+
+[node name="Model" parent="." instance=ExtResource("2_model")]

@@ -103,9 +103,54 @@ def pickup():
     return mix(a, b, scrape)
 
 
+def glass_smash():
+    n = int(RATE * 0.9)
+    crack = [s * e for s, e in zip(noise(n), env(n, 0.0003, 0.03))]
+    shards = [0.0] * n
+    for _ in range(40):                       # many small bright tinkles
+        start = int(rng.uniform(0.0, 0.5) * RATE)
+        f = rng.uniform(2500, 6500)
+        amp = rng.uniform(0.05, 0.2)
+        dec = rng.uniform(0.02, 0.08)
+        for i in range(start, min(n, start + int(0.25 * RATE))):
+            t = (i - start) / RATE
+            shards[i] += math.sin(2 * math.pi * f * t) * amp * math.exp(-t / dec)
+    hiss = [s * e * 0.3 for s, e in zip(noise(n), env(n, 0.001, 0.15))]
+    return [math.tanh(1.4 * s) for s in mix(crack, shards, hiss)]
+
+
+def can_clatter():
+    n = int(RATE * 0.8)
+    out = [0.0] * n
+    t0 = 0.0
+    for k in range(5):                        # bounces, closer together and quieter
+        start = int(t0 * RATE)
+        amp = 0.7 * (0.6 ** k)
+        for f, a in ((820, 1.0), (1370, 0.6), (2210, 0.35)):
+            for i in range(start, min(n, start + int(0.12 * RATE))):
+                t = (i - start) / RATE
+                out[i] += math.sin(2 * math.pi * f * t) * a * amp * math.exp(-t / 0.03)
+        t0 += 0.16 * (0.7 ** k)
+    tick = [s * e * 0.4 for s, e in zip(noise(n), env(n, 0.0002, 0.01))]
+    return [math.tanh(s) for s in mix(out, tick)]
+
+
+def locker():
+    n = int(RATE * 0.6)
+    clank = [math.sin(2 * math.pi * 180 * i / RATE) * e * 0.6 for i, e in enumerate(env(n, 0.001, 0.08))]
+    ring = [math.sin(2 * math.pi * 640 * i / RATE) * e * 0.25 for i, e in enumerate(env(n, 0.001, 0.12))]
+    rattle = [s * e * 0.35 for s, e in zip(lowpass(noise(n), 1800), env(n, 0.002, 0.06))]
+    creak = [math.sin(2 * math.pi * (300 + 80 * math.sin(i / 900)) * i / RATE) * 0.12
+             * math.sin(math.pi * min(1.0, i / (0.35 * RATE))) for i in range(int(0.35 * RATE))]
+    return [math.tanh(1.3 * s) for s in mix(creak, [0.0] * int(0.25 * RATE) + clank,
+                                            [0.0] * int(0.25 * RATE) + ring,
+                                            [0.0] * int(0.25 * RATE) + rattle)]
+
+
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "."
     os.makedirs(out, exist_ok=True)
     for name, fn in [("gunshot", gunshot), ("dry_click", dry_click), ("slash", slash),
-                     ("thud", thud), ("pickup", pickup)]:
+                     ("thud", thud), ("pickup", pickup),
+                     ("glass_smash", glass_smash), ("can_clatter", can_clatter), ("locker", locker)]:
         write(os.path.join(out, f"{name}.wav"), fn())

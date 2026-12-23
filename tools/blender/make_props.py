@@ -6,6 +6,10 @@ Run:
 Props:
   pistol.glb  generic 9mm service pistol (viewmodel scale, origin at the grip)
   knife.glb   field knife (origin at the handle)
+  bottle.glb  glass bottle (origin at its centre)
+  can.glb     food can (origin at its centre)
+  locker.glb  metal locker to hide in: objects "Body" and "Door" kept separate
+              so the door can be hidden while the subject is inside
 
 Everything is built pointing along +Y in Blender, which the glTF exporter
 maps to -Z: Godot's forward.
@@ -60,7 +64,7 @@ def material(name, color, metallic=0.0, rough=0.8):
     return m
 
 
-def finish(name, parts):
+def finish(name, parts, join=True, names=None):
     """parts: list of (bmesh, material). Joins them into one object and exports."""
     objs = []
     for i, (bm, mat) in enumerate(parts):
@@ -70,16 +74,18 @@ def finish(name, parts):
         for p in mesh.polygons:
             p.use_smooth = False
         mesh.materials.append(mat)
-        obj = bpy.data.objects.new(f"{name}_{i}", mesh)
+        obj = bpy.data.objects.new(names[i] if names else f"{name}_{i}", mesh)
         bpy.context.scene.collection.objects.link(obj)
         objs.append(obj)
-    bpy.ops.object.select_all(action="DESELECT")
-    for o in objs:
-        o.select_set(True)
-    bpy.context.view_layer.objects.active = objs[0]
-    bpy.ops.object.join()
-    objs[0].name = name
-    tris = sum(len(p.vertices) - 2 for p in objs[0].data.polygons)
+    if join:
+        bpy.ops.object.select_all(action="DESELECT")
+        for o in objs:
+            o.select_set(True)
+        bpy.context.view_layer.objects.active = objs[0]
+        bpy.ops.object.join()
+        objs[0].name = name
+        objs = objs[:1]
+    tris = sum(len(p.vertices) - 2 for o in objs for p in o.data.polygons)
     path = os.path.join(OUT_DIR, f"{name}.glb")
     bpy.ops.export_scene.gltf(filepath=path, export_format="GLB", export_yup=True, export_apply=True)
     if BLEND_DIR:
@@ -137,3 +143,54 @@ box(bm, (0, -0.056, 0), (0.026, 0.012, 0.03))             # pommel
 handle_bm = bm
 
 finish("knife", [(blade_bm, blade_mat), (handle_bm, handle_mat)])
+
+# --- Bottle ---------------------------------------------------------------
+# About 0.26 m tall, standing on +Z in Blender (Godot +Y). Origin at centre.
+reset()
+glass = material("Glass", (0.12, 0.22, 0.14), metallic=0.0, rough=0.15)
+label = material("Label", (0.45, 0.4, 0.3), rough=0.9)
+bm = bmesh.new()
+cyl(bm, (0, 0, -0.13), (0, 0, 0.03), 0.035, segs=8)        # body
+ret = bmesh.ops.create_cone(bm, cap_ends=True, segments=8, radius1=0.035, radius2=0.013, depth=0.05)
+bmesh.ops.translate(bm, vec=Vector((0, 0, 0.055)), verts=ret["verts"])  # shoulder
+cyl(bm, (0, 0, 0.08), (0, 0, 0.13), 0.012, segs=6)         # neck
+bottle_bm = bm
+bm = bmesh.new()
+cyl(bm, (0, 0, -0.09), (0, 0, -0.02), 0.0365, segs=8)      # label band
+finish("bottle", [(bottle_bm, glass), (bm, label)])
+
+# --- Can ------------------------------------------------------------------
+reset()
+tin = material("Tin", (0.5, 0.5, 0.52), metallic=0.8, rough=0.4)
+paper = material("CanLabel", (0.5, 0.12, 0.08), rough=0.9)
+bm = bmesh.new()
+cyl(bm, (0, 0, -0.055), (0, 0, 0.055), 0.04, segs=8)
+can_bm = bm
+bm = bmesh.new()
+cyl(bm, (0, 0, -0.04), (0, 0, 0.04), 0.0405, segs=8)
+finish("can", [(can_bm, tin), (bm, paper)])
+
+# --- Locker ---------------------------------------------------------------
+# 0.7 x 0.6 x 2.0 m. Origin at the floor, centre. The door is on the side
+# that becomes Godot -Z (Blender +Y), so the subject looks out along -Z.
+reset()
+paint = material("LockerPaint", (0.18, 0.24, 0.22), metallic=0.5, rough=0.6)
+slot = material("LockerSlot", (0.01, 0.01, 0.01), rough=1.0)
+W, D, H, T = 0.7, 0.6, 2.0, 0.03
+bm = bmesh.new()
+box(bm, (0, 0, T / 2), (W, D, T))                          # floor
+box(bm, (0, 0, H - T / 2), (W, D, T))                      # roof
+box(bm, (-W / 2 + T / 2, 0, H / 2), (T, D, H))             # sides
+box(bm, (W / 2 - T / 2, 0, H / 2), (T, D, H))
+box(bm, (0, -D / 2 + T / 2, H / 2), (W, T, H))             # back
+body_bm = bm
+bm = bmesh.new()
+box(bm, (0, D / 2 - T / 2, H / 2), (W - 0.02, T, H - 0.02))  # door panel
+box(bm, (W / 2 - 0.09, D / 2 + 0.01, 1.0), (0.03, 0.03, 0.12))  # handle
+door_bm = bm
+bm = bmesh.new()
+for i in range(6):                                          # vent slats
+    box(bm, (0, D / 2 + 0.002, 1.45 + i * 0.05), (0.42, 0.004, 0.018))
+slats_bm = bm
+finish("locker", [(body_bm, paint), (door_bm, paint), (slats_bm, slot)], join=False,
+       names=["Body", "Door", "DoorSlats"])

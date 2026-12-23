@@ -11,8 +11,17 @@ extends CharacterBody3D
 ##
 ## They cannot be killed. A bullet knocks one down for a while; it stays down
 ## while you watch it and is back on its feet the moment you look away.
+##
+## What it walks toward depends on its mode:
+##   CHASE   the subject (default)
+##   LURED   a noise (a thrown bottle or can), for a few seconds; a subject
+##           within `sense_distance` breaks the lure
+##   SEARCH  the subject is hidden: go to where they were last seen, then
+##           drift between nearby points until they come out
 
 signal knocked_down
+
+enum Mode { CHASE, LURED, SEARCH }
 
 @export var speed := 1.7
 @export var far_speed := 3.4 ## Used when far away, so the crowd keeps up.
@@ -20,6 +29,8 @@ signal knocked_down
 @export var stop_distance := 1.25
 @export var close_sight := 2.2 ## Seen without light inside this range.
 @export var alert_speed_multiplier := 1.6 ## After hearing a gunshot.
+@export var sense_distance := 3.0 ## Lures don't work on a subject this close.
+@export var search_radius := 6.0
 @export var skin: Material = preload("res://materials/unclean_skin.tres")
 
 var player: Player
@@ -27,6 +38,9 @@ var director: Node
 var observed := false
 var down_time := 0.0 ## Seconds left on the floor after being shot.
 var alert_time := 0.0 ## Seconds left moving faster after a noise.
+var mode := Mode.CHASE
+var lure_time := 0.0
+var lure_point := Vector3.ZERO
 
 @onready var agent: NavigationAgent3D = $Agent
 @onready var model: Node3D = $Model
@@ -34,6 +48,9 @@ var alert_time := 0.0 ## Seconds left moving faster after a noise.
 @onready var thud: AudioStreamPlayer3D = $Thud
 
 var _repath := 0.0
+var _search_center := Vector3.ZERO
+var _search_point := Vector3.ZERO
+var _search_wait := 0.0
 var _down := false
 var _gravity: float = ProjectSettings.get_setting("physics/3d/default_gravity")
 const SIGHT_POINTS := [Vector3(0, 1.75, 0), Vector3(0, 1.15, 0), Vector3(0, 0.35, 0)]
@@ -98,6 +115,34 @@ func alert(seconds: float) -> void:
 	alert_time = maxf(alert_time, seconds)
 
 
+## A noise at `point`: walk there instead of to the subject for `seconds`.
+func lure(point: Vector3, seconds: float) -> void:
+	if mode == Mode.SEARCH:
+		_search_point = point # Hidden subject: check out the noise as part of the search.
+		_search_wait = 0.0
+		return
+	mode = Mode.LURED
+	lure_point = point
+	lure_time = seconds
+	_repath = 0.0
+
+
+## The subject hid: search around where they were last seen.
+func start_search(last_seen: Vector3) -> void:
+	mode = Mode.SEARCH
+	_search_center = last_seen
+	_search_point = last_seen + Vector3(randf_range(-1.2, 1.2), 0, randf_range(-1.2, 1.2))
+	_search_wait = 0.0
+	_repath = 0.0
+
+
+## The subject came out: back to hunting them.
+func stop_search() -> void:
+	if mode == Mode.SEARCH:
+		mode = Mode.CHASE
+	_repath = 0.0
+
+
 func _get_up() -> void:
 	# Only ever happens unseen, so it is instant: look back and it is standing.
 	_down = false
@@ -109,7 +154,7 @@ func _physics_process(delta: float) -> void:
 	if not player:
 		return
 	alert_time = maxf(alert_time - delta, 0.0)
-	observed = is_observed()
+	observed = not player.is_hidden() and is_observed()
 
 	if _down:
 		down_time = maxf(down_time - delta, 0.0)
@@ -117,29 +162,36 @@ func _physics_process(delta: float) -> void:
 			_get_up()
 		return
 
+	_update_mode(delta)
 	if observed:
 		velocity = Vector3.ZERO # Freeze completely, mid-step if need be.
 		return
 
+	var target := _target()
 	_repath -= delta
 	if _repath <= 0.0:
-		agent.target_position = player.global_position
+		agent.target_position = target
 		_repath = 0.3
 
-	var to_player := player.global_position - global_position
-	to_player.y = 0.0
-	var dist := to_player.length()
+	var to_target := target - global_position
+	to_target.y = 0.0
+	var dist := to_target.length()
+	var stop := stop_distance if mode == Mode.CHASE else 0.6
 	var dir := Vector3.ZERO
-	if dist > stop_distance:
+	if dist > stop:
 		var next := agent.get_next_path_position()
 		dir = next - global_position
 		dir.y = 0.0
 		if dir.length() < 0.05:
-			dir = to_player # No path (yet): head straight for them.
+			dir = to_target # No path (yet): head straight for it.
 		dir = dir.normalized()
+	elif mode == Mode.SEARCH:
+		_search_wait -= delta
+		if _search_wait <= 0.0:
+			_pick_search_point()
 	if director and director.has_method("separation"):
 		dir += director.separation(self)
-	var spd := far_speed if dist > far_distance else speed
+	var spd := far_speed if mode == Mode.CHASE and dist > far_distance else speed
 	if alert_time > 0.0:
 		spd *= alert_speed_multiplier
 	velocity.x = dir.limit_length(1.0).x * spd
@@ -147,5 +199,35 @@ func _physics_process(delta: float) -> void:
 	velocity.y = 0.0 if is_on_floor() else velocity.y - _gravity * delta
 	move_and_slide()
 
-	if dist > 0.01:
-		look_at(Vector3(player.global_position.x, global_position.y, player.global_position.z))
+	# Hunting: always turned toward the subject. Otherwise: facing where it goes.
+	var face := player.global_position if mode == Mode.CHASE else target
+	if mode != Mode.CHASE and dir.length() > 0.1:
+		face = global_position + dir
+	face.y = global_position.y
+	if face.distance_to(global_position) > 0.01:
+		look_at(face)
+
+
+func _update_mode(delta: float) -> void:
+	if mode == Mode.LURED:
+		lure_time -= delta
+		if lure_time <= 0.0 or flat_distance_to_player() < sense_distance:
+			mode = Mode.CHASE
+			_repath = 0.0
+
+
+func _target() -> Vector3:
+	match mode:
+		Mode.LURED:
+			return lure_point
+		Mode.SEARCH:
+			return _search_point
+	return player.global_position
+
+
+func _pick_search_point() -> void:
+	_search_wait = randf_range(1.5, 4.0)
+	var map := get_world_3d().navigation_map
+	var p := _search_center + Vector3(randf_range(-1, 1), 0, randf_range(-1, 1)).normalized() \
+			* randf_range(1.5, search_radius)
+	_search_point = NavigationServer3D.map_get_closest_point(map, p)

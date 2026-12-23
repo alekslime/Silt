@@ -11,12 +11,19 @@ extends Node3D
 ## Fill the meter and you cut free: the Watchers holding you are shoved back
 ## and knocked down, and the hold resets.
 ##
-## Interact (E) also picks up whatever is under the crosshair.
+## Throw (right mouse): bottles and cans, up to `max_throwables` carried.
+## Where one lands, nearby Watchers go to the noise instead of to you.
+##
+## Interact (E) also picks up whatever is under the crosshair, and steps
+## into or out of a hiding spot.
 
 signal fired(target: Node3D)
 signal dry_fired
 signal picked_up(item: StringName)
 signal broke_free
+signal threw(item: StringName)
+signal hands_full
+signal exit_blocked
 
 @export_group("Pistol")
 @export var has_pistol := true
@@ -34,6 +41,14 @@ signal broke_free
 @export var shove_distance := 2.2
 @export var shove_down_seconds := 2.5
 
+@export_group("Throwing")
+@export var max_throwables := 3
+@export var throw_speed := 11.0
+@export var throwable_scenes := {
+	&"bottle": preload("res://scenes/pickups/bottle_throwable.tscn"),
+	&"can": preload("res://scenes/pickups/can_throwable.tscn"),
+}
+
 @export_group("Interact")
 @export var interact_range := 2.2
 @export_flags_3d_physics var interact_mask := 16
@@ -41,7 +56,8 @@ signal broke_free
 var player: Player
 var director: UncleanDirector
 var struggle := 0.0 ## 0..1
-var looking_at: Pickup
+var looking_at: Node3D ## A Pickup or a HidingSpot under the crosshair.
+var throwables: Array[StringName] = []
 
 @onready var view_pistol: Node3D = $ViewPistol
 @onready var view_knife: Node3D = $ViewKnife
@@ -65,7 +81,7 @@ func _ready() -> void:
 
 
 func _refresh_view() -> void:
-	view_pistol.visible = has_pistol
+	view_pistol.visible = has_pistol and not player.is_hidden()
 	view_knife.visible = has_knife and is_held()
 
 
@@ -80,13 +96,21 @@ func _physics_process(delta: float) -> void:
 	if director == null:
 		director = get_tree().get_first_node_in_group(&"unclean_director") as UncleanDirector
 	_update_looking_at()
-	if Input.is_action_just_pressed("fire") and not Inputs.is_recapture_click():
+	var hidden := player.is_hidden()
+	if Input.is_action_just_pressed("fire") and not Inputs.is_recapture_click() and not hidden:
 		try_fire()
+	if Input.is_action_just_pressed("throw") and not Inputs.is_recapture_click() and not hidden:
+		try_throw()
 	var held := is_held()
 	if Input.is_action_just_pressed("interact"):
-		if held:
+		if hidden:
+			if not player.leave_hiding():
+				exit_blocked.emit()
+		elif held:
 			_struggle_press()
-		elif looking_at:
+		elif looking_at is HidingSpot:
+			player.enter_hiding(looking_at)
+		elif looking_at is Pickup:
 			collect(looking_at)
 	struggle = maxf(struggle - struggle_decay * (1.0 if held else 3.0) * delta, 0.0)
 	_refresh_view()
@@ -139,6 +163,24 @@ func _recoil() -> void:
 			.set_trans(Tween.TRANS_SINE).set_ease(Tween.EASE_OUT)
 
 
+# --- Throwing -------------------------------------------------------------
+
+func try_throw() -> Throwable:
+	if throwables.is_empty():
+		return null
+	var item: StringName = throwables.pop_back()
+	var t := (throwable_scenes[item] as PackedScene).instantiate() as Throwable
+	var cam := player.camera
+	var forward := -cam.global_basis.z
+	var world := player.get_parent()
+	t.position = world.to_local(cam.global_position + forward * 0.45 + cam.global_basis.x * 0.15)
+	world.add_child(t)
+	t.linear_velocity = forward * throw_speed + Vector3.UP * 1.5 + player.velocity
+	t.angular_velocity = Vector3(randf_range(-8, 8), randf_range(-4, 4), randf_range(-8, 8))
+	threw.emit(item)
+	return t
+
+
 # --- Knife ----------------------------------------------------------------
 
 func _struggle_press() -> void:
@@ -174,14 +216,25 @@ func _knife_jab() -> void:
 
 func _update_looking_at() -> void:
 	looking_at = null
+	if player.is_hidden():
+		return
 	var cam := player.camera
 	var from := cam.global_position
 	var q := PhysicsRayQueryParameters3D.create(from, from - cam.global_basis.z * interact_range,
 			interact_mask | 1)
 	q.collide_with_areas = false
 	var hit := player.get_world_3d().direct_space_state.intersect_ray(q)
-	if not hit.is_empty() and hit.collider is Pickup:
+	if not hit.is_empty() and (hit.collider is Pickup or hit.collider is HidingSpot):
 		looking_at = hit.collider
+
+
+## Text for the crosshair prompt, e.g. "TAKE BOTTLE" or "HIDE IN LOCKER".
+func looking_at_prompt() -> String:
+	if looking_at is HidingSpot:
+		return "HIDE IN " + (looking_at as HidingSpot).display_name
+	if looking_at is Pickup:
+		return "TAKE " + (looking_at as Pickup).display_name
+	return ""
 
 
 func collect(p: Pickup) -> void:
@@ -190,6 +243,12 @@ func collect(p: Pickup) -> void:
 			has_knife = true
 		&"pistol":
 			has_pistol = true
+		_:
+			if throwable_scenes.has(p.item):
+				if throwables.size() >= max_throwables:
+					hands_full.emit()
+					return
+				throwables.append(p.item)
 	snd_pickup.play()
 	picked_up.emit(p.item)
 	p.queue_free()

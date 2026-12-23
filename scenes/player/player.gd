@@ -36,6 +36,7 @@ var battery := 1.0 ## 0..1
 var light_on := true
 var external_control := false
 var external_velocity := Vector3.ZERO
+var hiding: HidingSpot ## Set while inside a hiding spot.
 
 var _exhausted := false
 var _bob_time := 0.0
@@ -71,6 +72,11 @@ func is_sprinting() -> bool:
 func _physics_process(delta: float) -> void:
 	_look(Inputs.consume_look())
 	_update_light(delta)
+	if hiding:
+		velocity = Vector3.ZERO
+		_update_stamina(delta, false)
+		_follow_flashlight(delta)
+		return
 
 	var input := get_move_input()
 	var dir := (transform.basis * Vector3(input.x, 0.0, input.y)).normalized()
@@ -98,6 +104,11 @@ func _look(delta_px: Vector2) -> void:
 	rotate_y(-delta_px.x * mouse_sensitivity)
 	head.rotate_x(-delta_px.y * mouse_sensitivity)
 	head.rotation.x = clampf(head.rotation.x, deg_to_rad(-85), deg_to_rad(85))
+	if hiding:
+		# Peering out through the vents: only a narrow view.
+		var facing := hiding.global_rotation.y
+		rotation.y = facing + clampf(angle_difference(facing, rotation.y), deg_to_rad(-35), deg_to_rad(35))
+		head.rotation.x = clampf(head.rotation.x, deg_to_rad(-20), deg_to_rad(15))
 
 
 func _update_stamina(delta: float, sprinting: bool) -> void:
@@ -122,7 +133,7 @@ func _update_bob(delta: float) -> void:
 
 
 func _update_light(delta: float) -> void:
-	if Input.is_action_just_pressed("flashlight"):
+	if Input.is_action_just_pressed("flashlight") and not hiding:
 		set_light(not light_on)
 	if light_on:
 		battery = maxf(battery - delta / battery_seconds, 0.0)
@@ -136,6 +147,37 @@ func _update_light(delta: float) -> void:
 		if randf() < 0.06:
 			energy *= randf_range(0.0, 0.6)
 	flashlight.light_energy = energy if light_on else 0.0
+
+
+func is_hidden() -> bool:
+	return hiding != null
+
+
+## Steps into a hiding spot. The light goes off: a beam through the vents
+## would give you away.
+func enter_hiding(spot: HidingSpot) -> void:
+	if hiding or spot.occupant:
+		return
+	set_light(false)
+	hiding = spot
+	$Collision.disabled = true
+	global_position = spot.inside.global_position
+	rotation.y = spot.global_rotation.y
+	head.rotation.x = 0.0
+	velocity = Vector3.ZERO
+	spot.set_occupied(self)
+
+
+## Steps out, unless something is standing right outside. Returns success.
+func leave_hiding() -> bool:
+	if not hiding or hiding.exit_blocked():
+		return false
+	var spot := hiding
+	hiding = null
+	global_position = spot.exit_point.global_position
+	$Collision.disabled = false
+	spot.set_occupied(null)
+	return true
 
 
 func set_light(on: bool) -> void:

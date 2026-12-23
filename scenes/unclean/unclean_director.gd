@@ -36,6 +36,7 @@ var _turned := 0.0
 var _last_yaw := 0.0
 var _timer := 0.0
 var _lost := false
+var _player_was_hidden := false
 var _rng := RandomNumberGenerator.new()
 
 
@@ -74,6 +75,8 @@ func spawn_at(pos: Vector3) -> Watcher:
 	w.position = to_local(pos)
 	add_child(w)
 	watchers.append(w)
+	if player.is_hidden():
+		w.start_search.call_deferred(player.hiding.exit_point.global_position)
 	watcher_spawned.emit(w)
 	return w
 
@@ -107,6 +110,13 @@ func make_noise(pos: Vector3, radius: float) -> void:
 	if enabled:
 		for i in noise_spawns:
 			try_spawn()
+
+
+## A thrown object landed at `pos`: Watchers within `radius` go to it.
+func make_lure(pos: Vector3, radius: float, seconds: float) -> void:
+	for w in watchers:
+		if not w.is_down() and w.global_position.distance_to(pos) <= radius:
+			w.lure(pos, seconds)
 
 
 ## Watchers standing within `radius` of the subject (not the ones knocked down).
@@ -152,8 +162,21 @@ func signal_level() -> float:
 func _physics_process(delta: float) -> void:
 	if not player or _lost:
 		return
+	_update_hiding()
 	_update_spawning(delta)
 	_update_gathering(delta)
+
+
+func _update_hiding() -> void:
+	var hidden := player.is_hidden()
+	if hidden == _player_was_hidden:
+		return
+	_player_was_hidden = hidden
+	for w in watchers:
+		if hidden:
+			w.start_search(player.hiding.exit_point.global_position)
+		else:
+			w.stop_search()
 
 
 func _update_spawning(delta: float) -> void:
@@ -171,7 +194,8 @@ func _update_spawning(delta: float) -> void:
 
 
 func _update_gathering(delta: float) -> void:
-	close_count = watchers_near_player(grab_radius).size()
+	# A hidden subject can't be gathered: the crowd has lost track of them.
+	close_count = 0 if player.is_hidden() else watchers_near_player(grab_radius).size()
 	if close_count >= gather_count:
 		gather = minf(gather + delta / gather_time, 1.0)
 	else:
