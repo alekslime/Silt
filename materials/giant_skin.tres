@@ -1,0 +1,13 @@
+[gd_resource type="ShaderMaterial" format=3]
+
+[ext_resource type="Shader" path="res://shaders/ps1_world.gdshader" id="1_shader"]
+
+[resource]
+render_priority = 0
+shader = ExtResource("1_shader")
+shader_parameter/albedo = Color(0.78, 0.64, 0.45, 1)
+shader_parameter/use_texture = false
+shader_parameter/texel_density = 0.8
+shader_parameter/noise_amount = 0.25
+shader_parameter/stain_amount = 0.45
+shader_parameter/snap_resolution = 120.0

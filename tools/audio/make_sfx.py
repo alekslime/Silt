@@ -222,6 +222,72 @@ def groan():
     return [math.tanh(1.3 * s) for s in mix(out, rumble)]
 
 
+def giant_breath():
+    """6 s loop: something with lungs the size of a hall, breathing in and out."""
+    n = int(RATE * 6)
+    air = lowpass(lowpass(noise(n), 180), 140)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        phase = t / 6.0
+        swell = 0.5 - 0.5 * math.cos(2 * math.pi * phase)  # one breath per loop, seamless
+        rattle = 1.0 + 0.5 * math.sin(2 * math.pi * 11 * t) * max(0.0, swell - 0.6)
+        tone = math.sin(2 * math.pi * 31 * t) * 0.25 * swell
+        out.append((air[i] * 3.0 * rattle + tone) * (0.15 + 0.85 * swell))
+    return [math.tanh(1.5 * s) * 0.9 for s in out]
+
+
+def giant_rumble():
+    """2.6 s: the air pushed ahead of a descending hand."""
+    n = int(RATE * 2.6)
+    low = lowpass(noise(n), 90)
+    whoosh = noise(n)
+    out = []
+    y = 0.0
+    for i in range(n):
+        t = i / RATE
+        rise = (t / 2.6) ** 2
+        c = 0.02 + 0.25 * rise  # filter opens as it falls
+        y += c * (whoosh[i] - y)
+        out.append(low[i] * 4.0 * (0.3 + rise) + y * 1.2 * rise
+                   + math.sin(2 * math.pi * (28 + 20 * rise) * t) * 0.3 * rise)
+    return [math.tanh(1.4 * s) * 0.9 for s in out]
+
+
+def giant_slam():
+    """5 s: the hand hits the ground."""
+    n = int(RATE * 5.0)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        f = 22 + 45 * math.exp(-t / 0.25)
+        out.append(math.sin(2 * math.pi * f * t) * math.exp(-t / 1.2) * 1.4)
+    crack = [s * e * 1.2 for s, e in zip(noise(n), env(n, 0.001, 0.08))]
+    tail = [s * 3.0 * math.exp(-(i / RATE) / 1.8) for i, s in enumerate(lowpass(noise(n), 120))]
+    hiss = [s * 0.25 * min(1.0, (i / RATE) / 0.3) * math.exp(-(i / RATE) / 1.5)
+            for i, s in enumerate(noise(n))]  # sand raining back down
+    return [math.tanh(1.6 * s) for s in mix(mix(out, crack), mix(tail, hiss))]
+
+
+def sand_wind():
+    """8 s of hissing, gusting wind over sand; loops seamlessly."""
+    n = int(RATE * 8)
+    raw_n = n + RATE
+    hiss = noise(raw_n)
+    body = lowpass(noise(raw_n), 400)
+    raw = []
+    y = 0.0
+    for i in range(raw_n):
+        g = 0.55 + 0.45 * math.sin(2 * math.pi * i / n * 2 + 0.4) * math.sin(2 * math.pi * i / n * 3)
+        y += 0.08 * (hiss[i] - y)
+        raw.append((y * 0.9 * g + body[i] * 1.6 * g))
+    loop = raw[:n]
+    for i in range(RATE):
+        a = i / RATE
+        loop[i] = raw[n + i] * (1 - a) + raw[i] * a
+    return loop
+
+
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "."
     os.makedirs(out, exist_ok=True)
@@ -229,5 +295,7 @@ if __name__ == "__main__":
                      ("thud", thud), ("pickup", pickup),
                      ("glass_smash", glass_smash), ("can_clatter", can_clatter), ("locker", locker),
                      ("screech", screech), ("wind_loop", wind_loop), ("hum_loop", hum_loop),
-                     ("door_open", door_open), ("door_locked", door_locked), ("groan", groan)]:
+                     ("door_open", door_open), ("door_locked", door_locked), ("groan", groan),
+                     ("giant_breath", giant_breath), ("giant_rumble", giant_rumble),
+                     ("giant_slam", giant_slam), ("sand_wind", sand_wind)]:
         write(os.path.join(out, f"{name}.wav"), fn())
