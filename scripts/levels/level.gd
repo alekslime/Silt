@@ -6,9 +6,13 @@ extends Node
 ##   %Player, %Tether, %Director, %Navigation, HUD
 ## Subclasses override _on_returned / _on_lost and add their own story.
 
+@export var view_distance := 150.0 ## Camera far plane, metres.
+@export var bake_navigation := true ## Off for levels without Watchers.
 @export var intro_prompt := "WASD move · SHIFT sprint · F light · hold R to reel in"
 
 signal ready_to_play ## Navmesh baked and the crowd placed.
+
+const MENU := "res://scenes/menu/test_select.tscn"
 
 @onready var player: Player = %Player
 @onready var tether: Tether = %Tether
@@ -22,6 +26,7 @@ var _start: Transform3D
 
 func _ready() -> void:
 	_start = player.global_transform
+	player.camera.far = view_distance
 	hud.player = player
 	hud.tether = tether
 	tether.returned.connect(_on_returned)
@@ -47,6 +52,11 @@ func _bake_and_start() -> void:
 	# CSG builds its mesh on the next frame; bake after that.
 	await get_tree().process_frame
 	await get_tree().process_frame
+	if not bake_navigation:
+		await get_tree().physics_frame
+		director.start()
+		ready_to_play.emit()
+		return
 	var map := navigation.get_navigation_map()
 	navigation.bake_navigation_mesh(true)
 	await navigation.bake_finished

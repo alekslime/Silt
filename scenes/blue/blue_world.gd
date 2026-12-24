@@ -62,8 +62,8 @@ func _process(delta: float) -> void:
 
 func _physics_process(delta: float) -> void:
 	super(delta)
-	if phase == Phase.DONE and Input.is_action_just_pressed("interact"):
-		get_tree().reload_current_scene()
+	if phase == Phase.DONE and hud._debrief.visible and Input.is_action_just_pressed("interact"):
+		get_tree().change_scene_to_file(MENU)
 
 
 func _arrive_in_tunnel() -> void:
@@ -110,7 +110,7 @@ func _on_returned() -> void:
 		"",
 		"Test %s." % ("complete" if eq.has_knife else "aborted: objective not reached"),
 		"",
-		"E — NEXT SUBJECT",
+		"E — BACK TO TEST SELECTION",
 	])
 	hud.show_debrief("\n".join(lines))
 

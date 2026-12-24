@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/pickups/pickup.gd" id="1_pickup"]
+[ext_resource type="PackedScene" path="res://assets/models/tears_round.glb" id="2_model"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_grab"]
+size = Vector3(0.3, 0.2, 0.3)
+
+[node name="TearsRoundPickup" type="StaticBody3D"]
+collision_layer = 16
+collision_mask = 0
+script = ExtResource("1_pickup")
+item = &"tears_round"
+display_name = "TEARS ROUND"
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.08, 0)
+shape = SubResource("BoxShape3D_grab")
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
+transform = Transform3D(2, 0, 0, 0, 2, 0, 0, 0, 2, 0, 0, 0)
+
+[node name="Glow" type="OmniLight3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.15, 0)
+light_color = Color(0.6, 0.75, 1, 1)
+light_energy = 0.8
+omni_range = 2.5

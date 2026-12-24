@@ -1,0 +1,43 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/amber/giant.gd" id="1_giant"]
+[ext_resource type="PackedScene" path="res://assets/models/giant.glb" id="2_model"]
+[ext_resource type="Material" path="res://materials/giant_skin.tres" id="3_skin"]
+[ext_resource type="Material" path="res://materials/giant_rot.tres" id="4_rot"]
+[ext_resource type="AudioStream" path="res://assets/audio/giant_breath.wav" id="5_breath"]
+[ext_resource type="AudioStream" path="res://assets/audio/giant_rumble.wav" id="6_rumble"]
+[ext_resource type="AudioStream" path="res://assets/audio/giant_slam.wav" id="7_slam"]
+
+[node name="Giant" type="Node3D"]
+script = ExtResource("1_giant")
+skin = ExtResource("3_skin")
+rot = ExtResource("4_rot")
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
+
+[node name="Breath" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 70, -10)
+stream = ExtResource("5_breath")
+volume_db = 6.0
+unit_size = 90.0
+max_distance = 1500.0
+autoplay = true
+
+[node name="Rumble" type="AudioStreamPlayer3D" parent="."]
+stream = ExtResource("6_rumble")
+volume_db = 6.0
+unit_size = 60.0
+max_distance = 1200.0
+
+[node name="Slam" type="AudioStreamPlayer3D" parent="."]
+stream = ExtResource("7_slam")
+volume_db = 10.0
+unit_size = 120.0
+max_distance = 2500.0
+
+[node name="Thud" type="AudioStreamPlayer3D" parent="."]
+stream = ExtResource("7_slam")
+volume_db = -2.0
+pitch_scale = 1.4
+unit_size = 50.0
+max_distance = 1500.0

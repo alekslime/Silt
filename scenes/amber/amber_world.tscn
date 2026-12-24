@@ -1,0 +1,195 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/amber/amber_world.gd" id="1"]
+[ext_resource type="Shader" path="res://shaders/ps1_post.gdshader" id="2"]
+[ext_resource type="PackedScene" path="res://assets/models/amber_dunes.glb" id="3"]
+[ext_resource type="PackedScene" path="res://scenes/mirror/mirror.tscn" id="4"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="5"]
+[ext_resource type="Script" path="res://scenes/tether/tether.gd" id="6"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="7"]
+[ext_resource type="Script" path="res://scenes/unclean/unclean_director.gd" id="8"]
+[ext_resource type="PackedScene" path="res://scenes/amber/giant.tscn" id="9"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/tears_round_pickup.tscn" id="10"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/bottle_pickup.tscn" id="11"]
+[ext_resource type="AudioStream" path="res://assets/audio/sand_wind.wav" id="12"]
+
+[sub_resource type="ShaderMaterial" id="post"]
+shader = ExtResource("2")
+shader_parameter/color_levels = 32.0
+shader_parameter/dither_strength = 1.0
+shader_parameter/vignette = 0.45
+shader_parameter/grain = 0.05
+shader_parameter/chroma_split = 0.0025
+shader_parameter/tint = Vector3(1.1, 1.0, 0.82)
+shader_parameter/signal_loss = 0.0
+
+[sub_resource type="ProceduralSkyMaterial" id="sky_mat"]
+sky_top_color = Color(0.62, 0.48, 0.3, 1)
+sky_horizon_color = Color(0.92, 0.72, 0.46, 1)
+sky_curve = 0.25
+ground_bottom_color = Color(0.45, 0.33, 0.2, 1)
+ground_horizon_color = Color(0.92, 0.72, 0.46, 1)
+sun_angle_max = 12.0
+sun_curve = 0.08
+
+[sub_resource type="Sky" id="sky"]
+sky_material = SubResource("sky_mat")
+
+[sub_resource type="Environment" id="env"]
+background_mode = 2
+sky = SubResource("sky")
+ambient_light_source = 3
+ambient_light_color = Color(0.85, 0.68, 0.48, 1)
+ambient_light_sky_contribution = 0.6
+ambient_light_energy = 0.32
+tonemap_mode = 2
+fog_enabled = true
+fog_light_color = Color(0.86, 0.67, 0.43, 1)
+fog_sun_scatter = 0.25
+fog_density = 0.0017
+fog_sky_affect = 0.6
+
+[sub_resource type="NavigationMesh" id="navmesh"]
+cell_size = 0.25
+
+[sub_resource type="ParticleProcessMaterial" id="storm_pm"]
+emission_shape = 3
+emission_box_extents = Vector3(4, 6, 30)
+direction = Vector3(1, -0.05, 0.25)
+spread = 8.0
+initial_velocity_min = 16.0
+initial_velocity_max = 26.0
+gravity = Vector3(0, -1, 0)
+
+[sub_resource type="StandardMaterial3D" id="storm_mat"]
+transparency = 1
+shading_mode = 0
+albedo_color = Color(0.85, 0.68, 0.45, 0.55)
+billboard_mode = 3
+
+[sub_resource type="QuadMesh" id="storm_quad"]
+material = SubResource("storm_mat")
+size = Vector2(0.5, 0.06)
+
+[node name="AmberWorld" type="Node"]
+script = ExtResource("1")
+bake_navigation = false
+view_distance = 2500.0
+intro_prompt = "WASD move · SHIFT sprint · stay out of its sight · hold R to reel in"
+
+[node name="View" type="SubViewportContainer" parent="."]
+texture_filter = 1
+material = SubResource("post")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+stretch = true
+stretch_shrink = 3
+
+[node name="SubViewport" type="SubViewport" parent="View"]
+handle_input_locally = false
+audio_listener_enable_3d = true
+size = Vector2i(426, 240)
+render_target_update_mode = 4
+
+[node name="World" type="Node3D" parent="View/SubViewport"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="View/SubViewport/World"]
+environment = SubResource("env")
+
+[node name="Sun" type="DirectionalLight3D" parent="View/SubViewport/World"]
+transform = Transform3D(-0.965926, -0.049385, 0.254064, 0, 0.981627, 0.190809, -0.258819, 0.184307, -0.948179, 0, 0, 0)
+light_color = Color(1, 0.8, 0.55, 1)
+light_energy = 1.3
+shadow_enabled = true
+directional_shadow_max_distance = 700.0
+directional_shadow_mode = 0
+
+[node name="Navigation" type="NavigationRegion3D" parent="View/SubViewport/World"]
+unique_name_in_owner = true
+navigation_mesh = SubResource("navmesh")
+
+[node name="Dunes" parent="View/SubViewport/World" instance=ExtResource("3")]
+unique_name_in_owner = true
+
+[node name="TearsRound" parent="View/SubViewport/World" instance=ExtResource("10")]
+transform = Transform3D(0.939693, 0, 0.34202, 0, 1, 0, -0.34202, 0, 0.939693, 35, 1, -230)
+
+[node name="SteepleLight" type="OmniLight3D" parent="View/SubViewport/World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35, 3, -230)
+light_color = Color(1, 0.75, 0.5, 1)
+light_energy = 0.6
+omni_range = 6.0
+
+[node name="Bottle1" parent="View/SubViewport/World" instance=ExtResource("11")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.5, 0, -6)
+
+[node name="Bottle2" parent="View/SubViewport/World" instance=ExtResource("11")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.5, 0, -228)
+
+[node name="Giant" parent="View/SubViewport/World" instance=ExtResource("9")]
+unique_name_in_owner = true
+transform = Transform3D(0.173648, 0, -0.984808, 0, 1, 0, 0.984808, 0, 0.173648, -140, 0, -360)
+route = PackedVector3Array(260, 0, -380, 330, 0, -150, 170, 0, -20, -150, 0, -110, -300, 0, -330, -80, 0, -480)
+
+[node name="Distant" type="Node3D" parent="View/SubViewport/World"]
+unique_name_in_owner = true
+
+[node name="Far1" parent="View/SubViewport/World/Distant" instance=ExtResource("9")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -650, 0, -900)
+passive = true
+crawl_speed = 2.0
+route = PackedVector3Array(-650, 0, -900, 250, 0, -950)
+
+[node name="Far2" parent="View/SubViewport/World/Distant" instance=ExtResource("9")]
+transform = Transform3D(-0.939693, 0, -0.34202, 0, 1, 0, 0.34202, 0, -0.939693, 620, 0, -760)
+passive = true
+crawl_speed = 2.0
+route = PackedVector3Array(620, 0, -760, 700, 0, 200)
+
+[node name="Far3" parent="View/SubViewport/World/Distant" instance=ExtResource("9")]
+transform = Transform3D(0.866025, 0, -0.5, 0, 1, 0, 0.5, 0, 0.866025, -560, 0, 470)
+passive = true
+crawl_speed = 2.0
+route = PackedVector3Array(-560, 0, 470, 300, 0, 560)
+
+[node name="StormSand" type="GPUParticles3D" parent="View/SubViewport/World"]
+unique_name_in_owner = true
+emitting = false
+amount = 600
+lifetime = 1.6
+visibility_aabb = AABB(-40, -20, -40, 80, 40, 80)
+process_material = SubResource("storm_pm")
+draw_pass_1 = SubResource("storm_quad")
+
+[node name="Mirror" parent="View/SubViewport/World" instance=ExtResource("4")]
+
+[node name="Player" parent="View/SubViewport/World" instance=ExtResource("5")]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2.5)
+
+[node name="Tether" type="Node3D" parent="View/SubViewport/World"]
+unique_name_in_owner = true
+script = ExtResource("6")
+player_path = NodePath("../Player")
+anchor_path = NodePath("../Mirror/Anchor")
+max_length = 340.0
+reel_speed = 5.0
+
+[node name="Director" type="Node3D" parent="View/SubViewport/World"]
+unique_name_in_owner = true
+script = ExtResource("8")
+player_path = NodePath("../Player")
+enabled = false
+start_count = 0
+
+[node name="Wind" type="AudioStreamPlayer" parent="."]
+unique_name_in_owner = true
+stream = ExtResource("12")
+volume_db = -10.0
+autoplay = true
+
+[node name="HUD" parent="." instance=ExtResource("7")]

@@ -147,7 +147,7 @@ sub("NavigationMesh", "navmesh", {
 sub("BoxShape3D", "shaft_shape", {"size": "Vector3(3.9, 100.4, 3.9)"})
 
 # --- Scene tree ----------------------------------------------------------------
-node("BlueWorld", "Node", parent=None, props={"script": script,
+node("BlueWorld", "Node", parent=None, props={"script": script, "view_distance": "600.0",
      "intro_prompt": '"WASD move · SHIFT sprint · F light · RMB throw · hold R to reel in"'})
 node("View", "SubViewportContainer", props={
     "texture_filter": "1", "material": 'SubResource("post")', "anchors_preset": "15",

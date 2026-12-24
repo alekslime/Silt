@@ -61,6 +61,7 @@ var director: UncleanDirector
 var struggle := 0.0 ## 0..1
 var looking_at: Node3D ## A Pickup, HidingSpot, Door or Document under the crosshair.
 var throwables: Array[StringName] = []
+var tears_rounds := 0 ## Rounds for the Tears revolver, found in the worlds.
 var reading := {} ## The document open on screen, if any ({title, text}).
 var documents: Array[Dictionary] = [] ## Everything read so far.
 
@@ -277,6 +278,8 @@ func collect(p: Pickup) -> void:
 			has_knife = true
 		&"pistol":
 			has_pistol = true
+		&"tears_round":
+			tears_rounds += 1
 		_:
 			if throwable_scenes.has(p.item):
 				if throwables.size() >= max_throwables:

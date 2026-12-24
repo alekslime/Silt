@@ -83,6 +83,7 @@ size = Vector3(3.9, 100.4, 3.9)
 
 [node name="BlueWorld" type="Node"]
 script = ExtResource("1")
+view_distance = 600.0
 intro_prompt = "WASD move · SHIFT sprint · F light · RMB throw · hold R to reel in"
 
 [node name="View" type="SubViewportContainer" parent="."]

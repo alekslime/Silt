@@ -44,7 +44,8 @@ var external_velocity := Vector3.ZERO
 var hiding: HidingSpot ## Set while inside a hiding spot.
 var shaft: ShaftZone ## Set while inside a shaft's volume.
 var rappelling := false
-var _rappel_armed := false ## Movement keys count only after being let go once.
+var _rappel_armed := false
+var _trauma := 0.0 ## Camera shake, 0..1; decays. ## Movement keys count only after being let go once.
 
 var _exhausted := false
 var _bob_time := 0.0
@@ -81,6 +82,7 @@ func is_sprinting() -> bool:
 func _physics_process(delta: float) -> void:
 	_look(Inputs.consume_look())
 	_update_light(delta)
+	_update_shake(delta)
 	if hiding:
 		velocity = Vector3.ZERO
 		_update_stamina(delta, false)
@@ -117,6 +119,19 @@ func _physics_process(delta: float) -> void:
 
 	_update_bob(delta)
 	_follow_flashlight(delta)
+
+
+## Shakes the view: 0.3 a rumble, 1.0 the ground giving way.
+func shake(amount: float) -> void:
+	_trauma = clampf(maxf(_trauma, amount), 0.0, 1.0)
+
+
+func _update_shake(delta: float) -> void:
+	_trauma = maxf(_trauma - delta * 0.7, 0.0)
+	var k := _trauma * _trauma
+	camera.h_offset = randf_range(-1, 1) * 0.12 * k
+	camera.v_offset = randf_range(-1, 1) * 0.12 * k
+	camera.rotation.z = randf_range(-1, 1) * 0.05 * k
 
 
 func is_rappelling() -> bool:

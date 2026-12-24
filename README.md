@@ -12,7 +12,7 @@ Open the folder in Godot 4.7 and press F5, or:
 godot --path .
 ```
 
-The main scene is the Blue world (`scenes/blue/blue_world.tscn`). The gray-box test room (`scenes/levels/test_room.tscn`) is still there for trying the systems out.
+The game opens on test selection (press 1 or 2): the Blue world (`scenes/blue/blue_world.tscn`) or the Amber world (`scenes/amber/amber_world.tscn`). The gray-box test room (`scenes/levels/test_room.tscn`) is still there for trying the systems out.
 
 | Key | Action |
 |---|---|
@@ -40,6 +40,8 @@ scenes/ui/       head-camera HUD and wrist gauge
 scenes/props/    doors (Watchers open unlocked ones)
 scenes/shaft/    shaft volumes: hang on the cable, lower and climb
 scenes/blue/     the Blue world: story script, the figure, the crawler, the clipping
+scenes/amber/    the Amber world: story script, storms, the Unburied (giant.gd)
+scenes/menu/     test selection
 scenes/levels/   level base class wiring, test room
 scripts/levels/  Level base class
 scripts/fx/      small effects (flickering lamp)
@@ -49,8 +51,8 @@ scripts/core/    input map (registered in code), screenshot helper
 assets/models/   exported models (.glb)
 assets/audio/    sound effects (.wav)
 assets/source/   Blender sources (ignored by Godot)
-tools/blender/   scripts that build models (make_watcher.py, make_props.py, make_blue_world.py)
-tools/levels/    level generators (gen_blue_world.py writes blue_world.tscn)
+tools/blender/   scripts that build models (make_watcher.py, make_props.py, make_blue_world.py, make_amber_world.py)
+tools/levels/    level generators (gen_blue_world.py, gen_amber_world.py; tscn.py writes the files)
 tools/audio/     script that synthesizes the sound effects
 tests/           automated tests, screenshot poses
 docs/            design document
@@ -65,6 +67,12 @@ After the Blue test log. You come through the mirror onto a dark blue plain unde
 Six doors line the tunnel on alternating sides; the fifth is locked. Room 3 holds a cot, cereal boxes, empty water bottles, a newspaper clipping and the field knife. Taking the knife is the turn: the crowd starts to build behind you, up to 37, something on the other side pulls at the cable, and far out on the plain a huge shape groans. Hold R to be reeled back: the cable drags you along the tunnel, hoists you up the shaft and pulls you over the plain to the mirror, where the test log is read back. Being Lost restarts the test.
 
 To change the layout, edit `tools/levels/gen_blue_world.py` and run it; it rewrites `scenes/blue/blue_world.tscn`.
+
+## The Amber world
+
+Ours, not from the test logs. Golden dunes under a low sun, the ribs and skull of dead giants half buried in the sand, and 230 m out, the bell tower of a sunken basilica. Inside it, on a pedestal, is a Tears round. Take it and be reeled home.
+
+The Unburied lives here: an Unclean that carried so much it grew. It rises out of the sand from the waist, about 110 m tall, and drags itself across the dunes on arms 150 m long, a hand at a time. It sees from its head. Out in the open, its attention grows, slowly while you stand still, faster while you move, at once if you fire. The picture breaks up while it watches you. When its attention is full it raises a hand over where it saw you and a shadow spreads on the sand. The hand follows slower than a walk and comes down when it's over you, or after a few seconds. Standing still is death; sprinting out from under the shadow gets you clear, though the impact throws you. Dunes, the ribs, the skull and the ruins hide you from it, and a roof (the steeple's) keeps the hand off you. Sandstorms blow through every minute or two and blind it for a while. Once you take the round, the storms stop, it knows, and the far ones on the horizon turn to look.
 
 ## The Watchers
 
@@ -90,6 +98,7 @@ Models and sound effects are built by scripts so they can be regenerated:
 blender --background --python tools/blender/make_watcher.py -- assets/models/watcher.glb assets/source/watcher.blend
 blender --background --python tools/blender/make_props.py -- assets/models assets/source
 blender --background --python tools/blender/make_blue_world.py -- assets/models assets/source
+blender --background --python tools/blender/make_amber_world.py -- assets/models assets/source
 python tools/audio/make_sfx.py assets/audio
 ```
 
@@ -101,6 +110,7 @@ godot --headless --path . --fixed-fps 60 res://tests/watcher_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/equipment_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/stealth_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/blue_test.tscn
+godot --headless --path . --fixed-fps 60 res://tests/amber_test.tscn
 ```
 
 Each exits with 0 when every check passes. To grab a screenshot:
@@ -110,7 +120,7 @@ godot --path . --fixed-fps 60 res://tests/screenshot_pose.tscn -- --screenshot=/
 godot --path . --fixed-fps 60 res://tests/blue_shot.tscn -- --shot=tunnel --screenshot=/path/shot.png --frames=260
 ```
 
-`blue_shot` takes `--shot=plain|back|hole|shaft|tunnel|room3|figure`.
+`blue_shot` takes `--shot=plain|back|hole|shaft|tunnel|room3|figure`; `amber_shot` takes `--shot=start|close|under|hand|steeple|storm|back`.
 
 ## License
 

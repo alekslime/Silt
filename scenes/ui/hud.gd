@@ -212,6 +212,8 @@ func _process(delta: float) -> void:
 		lines.append("KNIFE  %s" % ("YES" if eq.has_knife else "—"))
 		var carried := ", ".join(eq.throwables.map(func(i): return String(i).to_upper()))
 		lines.append("THROW  %s" % (carried if carried != "" else "—"))
+		if eq.tears_rounds > 0:
+			lines.append("TEARS  %d" % eq.tears_rounds)
 		_gauge.text = "\n".join(lines)
 		_dot.visible = eq.has_pistol and not player.is_hidden()
 		_vents.visible = player.is_hidden()
