@@ -337,6 +337,88 @@ def crowd_shuffle():
     return [math.tanh(2.0 * s) for s in soft]
 
 
+def engine_loop():
+    """2 s loop: an old petrol engine idling; pitch it up in Godot for speed."""
+    n = int(RATE * 2)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        f = 32.0  # Firing rate: one cycle per beat, so the loop is seamless.
+        beat = (t * f) % 1.0
+        pulse = math.exp(-beat * 7.0)
+        out.append(0.55 * pulse * math.sin(TWO_PI_F(t, 64.0)) + 0.25 * math.sin(TWO_PI_F(t, 32.0)))
+    rough = [o + 0.18 * r for o, r in zip(out, lowpass(noise(n), 400))]
+    return [math.tanh(1.6 * s) for s in lowpass(rough, 1400)]
+
+
+def TWO_PI_F(t, f):
+    return 2.0 * math.pi * f * t
+
+
+def car_door():
+    """A heavy old car door: a latch click and a thump."""
+    n = int(RATE * 0.6)
+    click = [s * e for s, e in zip(noise(n), env(n, 0.001, 0.01))]
+    thump = [math.sin(TWO_PI_F(i / RATE, 70.0)) * e for i, e in enumerate(env(n, 0.002, 0.08))]
+    body = [s * e * 0.5 for s, e in zip(lowpass(noise(n), 600), env(n, 0.002, 0.06))]
+    return [math.tanh(1.5 * s) for s in mix([c * 0.4 for c in click], thump, body)]
+
+
+def lift_ding():
+    """One soft chime, two partials, long tail."""
+    n = int(RATE * 2.0)
+    e = env(n, 0.003, 0.6)
+    return [0.45 * e[i] * (math.sin(TWO_PI_F(i / RATE, 880.0)) + 0.5 * math.sin(TWO_PI_F(i / RATE, 1320.0)))
+            for i in range(n)]
+
+
+def lift_motor():
+    """4 s loop: cable sheaves turning, a low motor whine, rattling rails."""
+    n = int(RATE * 4)
+    whine = [0.25 * math.sin(TWO_PI_F(i / RATE, 110.0)) + 0.12 * math.sin(TWO_PI_F(i / RATE, 220.0))
+             for i in range(n)]
+    rattle = [s * (0.6 + 0.4 * math.sin(TWO_PI_F(i / RATE, 3.0))) for i, s in enumerate(lowpass(noise(n), 900))]
+    return [math.tanh(1.4 * s) for s in mix(whine, [r * 0.5 for r in rattle])]
+
+
+def breaker():
+    """A big knife switch thrown: a metal clack, then the mains coming on."""
+    n = int(RATE * 1.8)
+    clack = [s * e for s, e in zip(noise(n), env(n, 0.0005, 0.02))]
+    hum = [0.35 * math.sin(TWO_PI_F(i / RATE, 60.0)) * min(1.0, max(0.0, (i / RATE - 0.15) * 3))
+           * math.exp(-max(0.0, i / RATE - 0.6) * 1.5) for i in range(n)]
+    return [math.tanh(1.5 * s) for s in mix(clack, hum)]
+
+
+def power_down():
+    """Mains dying: a hum sliding down in pitch to nothing, a last click."""
+    n = int(RATE * 2.2)
+    out, ph = [], 0.0
+    for i in range(n):
+        t = i / RATE
+        f = 120.0 * math.exp(-t * 1.6)
+        ph += 2.0 * math.pi * f / RATE
+        out.append(0.5 * math.sin(ph) * math.exp(-t * 1.2))
+    click = [0.0] * int(RATE * 2.0) + [s * e for s, e in zip(noise(n), env(n, 0.0005, 0.01))]
+    return [math.tanh(1.3 * s) for s in mix(out, click[:n])]
+
+
+def city_wind():
+    """8 s loop: wind between tall buildings, a hollow whistle over it."""
+    n = int(RATE * 8)
+    base = lowpass(noise(n), 300)
+    gust = [0.6 + 0.4 * math.sin(TWO_PI_F(i / RATE, 0.25)) for i in range(n)]
+    whistle = [0.06 * math.sin(TWO_PI_F(i / RATE, 520.0 + 30 * math.sin(TWO_PI_F(i / RATE, 0.125))))
+               * gust[i] for i in range(n)]
+    out = [3.0 * b * g for b, g in zip(base, gust)]
+    out = mix(out, whistle)
+    fade = int(RATE * 0.5)  # Cross-fade the ends so it loops.
+    for i in range(fade):
+        w = i / fade
+        out[i] = out[i] * w + out[n - fade + i] * (1 - w)
+    return [math.tanh(1.5 * s) for s in out[:n - fade]]
+
+
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "."
     os.makedirs(out, exist_ok=True)
@@ -348,5 +430,8 @@ if __name__ == "__main__":
                      ("giant_breath", giant_breath), ("giant_rumble", giant_rumble),
                      ("giant_slam", giant_slam), ("sand_wind", sand_wind),
                      ("crickets", crickets), ("windmill_creak", windmill_creak),
-                     ("crowd_shuffle", crowd_shuffle)]:
+                     ("crowd_shuffle", crowd_shuffle),
+                     ("engine_loop", engine_loop), ("car_door", car_door), ("lift_ding", lift_ding),
+                     ("lift_motor", lift_motor), ("breaker", breaker), ("power_down", power_down),
+                     ("city_wind", city_wind)]:
         write(os.path.join(out, f"{name}.wav"), fn())
