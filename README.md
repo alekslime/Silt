@@ -1,6 +1,10 @@
-# Silt
+# Tether
 
-A first-person horror game based on SCP-093, "The Red Sea Object". Design: [docs/SCP-093_Game_Design.docx](docs/SCP-093_Game_Design.docx).
+*"Hold still and I can pull you up."*
+
+A first-person horror game about going down a hole on a rope. A sinkhole has reopened under the mining town of Halloway. Your sister went down with a survey team and their line came back cut. You go down after her on 300 metres of winch cable, and Dez works the winch at the top. Down there are people standing still in the dark who move only when nobody is looking at them, and the winch can only haul you up while you stand still.
+
+Design: [docs/TETHER.md](docs/TETHER.md). The game is being rebuilt from an earlier SCP-093 project; the old worlds are still playable from the title screen as test worlds until the descents replace them (old design: [docs/archive/SCP-093_Game_Design.docx](docs/archive/SCP-093_Game_Design.docx)).
 
 Built with **Godot 4.7** (GDScript, Forward+). Targets Windows, macOS and Linux.
 
@@ -12,7 +16,7 @@ Open the folder in Godot 4.7 and press F5, or:
 godot --path .
 ```
 
-The game opens on test selection (press 1–6): the Blue world (`scenes/blue/blue_world.tscn`), the Green world (`scenes/green/green_world.tscn`), the Violet world (`scenes/violet/violet_world.tscn`), the Yellow world (`scenes/yellow/yellow_world.tscn`), the Red world, the finale (`scenes/red/red_world.tscn`), or the Amber world (`scenes/amber/amber_world.tscn`). The gray-box test room (`scenes/levels/test_room.tscn`) is still there for trying the systems out.
+The game opens on the title screen: **Descend** lists the four descents (none built yet), and **Test worlds (old build)** opens the earlier SCP-093 worlds (press 1–6 there; Esc returns to the title): the Blue world (`scenes/blue/blue_world.tscn`), the Green world (`scenes/green/green_world.tscn`), the Violet world (`scenes/violet/violet_world.tscn`), the Yellow world (`scenes/yellow/yellow_world.tscn`), the Red world (`scenes/red/red_world.tscn`) and the Amber world (`scenes/amber/amber_world.tscn`). The gray-box test room (`scenes/levels/test_room.tscn`) is still there for trying the systems out.
 
 | Key | Action |
 |---|---|
@@ -25,7 +29,7 @@ The game opens on test selection (press 1–6): the Blue world (`scenes/blue/blu
 | Left mouse (reading) | Turn the page |
 | E | Take, read or open what's under the crosshair, step into or out of a locker, grab the cable at the bottom of a shaft; mash it to cut free when held (needs the knife) |
 | S / Shift+S / W (in a shaft) | Lower / lower fast (costs breath) / climb |
-| R (hold, standing still) | Reel back to the mirror, up shafts too. Moving cancels it |
+| R (hold, standing still) | The winch hauls you back up the rope, up shafts too. Moving stops it |
 | T | Debug: something tugs the cable |
 | Esc | Release the mouse; click to recapture |
 
@@ -47,7 +51,7 @@ scenes/violet/   the Violet world: story script, the car, the lift, the breaker,
 scenes/yellow/   the Yellow world: story script, the wall safe, the terminal and the diary
 scenes/red/      the Red world: story script, the gate (pillar and agent), the wall of discs, the agent report
 scenes/amber/    the Amber world: story script, storms, the Unburied (giant.gd)
-scenes/menu/     test selection
+scenes/menu/     title screen (title.gd) and the old test-world selection
 scenes/levels/   level base class wiring, test room
 scripts/levels/  Level base class
 scripts/fx/      small effects (flickering lamp, spinner, scatter for fields, skin)
@@ -67,7 +71,11 @@ docs/            design document
 
 The world renders in a `SubViewport` at 1/3 resolution (426×240 at 720p), scaled up with nearest filtering. The HUD draws at full resolution on top.
 
-## The Blue world
+## Test worlds (old SCP-093 build)
+
+These come from the project's first direction, a game based on SCP-093. They stay playable while the Tether descents are built, and their parts (the tunnel, the farm, the city, the crowds) will be reused.
+
+### The Blue world
 
 After the Blue test log. You come through the mirror onto a dark blue plain under a starless sky. About 50 m ahead is a square hole. Step off its edge and the harness catches on your cable: lower yourself 100 m to a concrete tunnel. A high screech greets you at the bottom, and a figure stands far down the tunnel before the seventh door. It is gone once you look away, or if you come close.
 
@@ -75,7 +83,7 @@ Six doors line the tunnel on alternating sides; the fifth is locked. Room 3 hold
 
 To change the layout, edit `tools/levels/gen_blue_world.py` and run it; it rewrites `scenes/blue/blue_world.tscn`.
 
-## The Green world
+### The Green world
 
 After the Green test log. A 1950s farm at dusk: a dirt road between cornfields to a farmhouse, a barn, a windmill and a rusting truck. Two Crawlers circle far out. A few figures stand still in the fields, a scarecrow has always turned a little more toward you when you look back, and the figure stands at the top of the barn's ladder. On the mantel, a family photograph: the grandfather wears the disc.
 
@@ -83,7 +91,7 @@ The farmer's diary is in the storm shelter behind the house. Reading it is the t
 
 The crowd (`scenes/unclean/crowd.gd`) is one node for hundreds of figures: a MultiMesh and a bare physics body each. The director counts them toward a gathering like Watchers.
 
-## The Violet world
+### The Violet world
 
 After the Violet test log. An overgrown city at dusk; an avenue from the mirror to the X.E.A. Research Partners tower. The lobby's terminal lists the floors (there is no 13). The lift goes to floor 74, the recovery ward: tubes with patients still in them, the patient ledger, a sin chart, the figure at the windows. The cable runs down the lift shaft, so Control can't reel you in from up there, and on the ward it gives out before the far corner. Walk round the tubes and back the other way and the cable winds round them: the lift won't take you down until you free it.
 
@@ -91,7 +99,7 @@ Read the ledger and the next ride down stops at 13. The doors open on a dark off
 
 The floors are closer together than 74 storeys would be, so the ward is within the 300 m cable.
 
-## The Yellow world
+### The Yellow world
 
 After the Yellow test log: an office tower that goes on for ever, and no cable. You come through the washroom mirror on floor 0, and the only way back is to lay the disc on that mirror again. The terminal on the nearest desk welcomes you back by name (your login name).
 
@@ -101,7 +109,7 @@ On the ride up to 54 the lights go out. When they come back there are fourteen p
 
 The floors are as close together as the lift needs them to be.
 
-## The Red world
+### The Red world
 
 After the Red test log, and the finale. You come through the mirror into a machine room and follow a corridor of pipes and gauges. The agent's 1972 report lies on a desk halfway along. The corridor opens into the chamber: a stone cylinder 80 m across and 120 m tall, its walls set row on row with copies of the disc. A pillar ten metres thick turns slowly in the middle and rises out of sight. The 1972 agent is fused into its face: the figure who stood at the edge of every world. He is the seal, and he is awake. Around the pillar, in eleven rings, the Unclean stand facing it. They aren't gathering. They're waiting. One aisle runs through the rings to the terminal at the pillar's foot.
 
@@ -113,7 +121,7 @@ The terminal counts Clean, Unclean and Lost, and takes one of three commands. Co
 
 You arrive with the Tears revolver and 24 rounds (`start_tears`). Each ending is a short card for now; #4 gives them their own scenes.
 
-## The Amber world
+### The Amber world
 
 Ours, not from the test logs. Golden dunes under a low sun, the ribs and skull of dead giants half buried in the sand, and 230 m out, the bell tower of a sunken basilica. Inside it, on a pedestal, is a Tears round. Take it and be reeled home.
 
@@ -179,6 +187,8 @@ godot --path . --fixed-fps 60 res://tests/blue_shot.tscn -- --shot=tunnel --scre
 
 ## License
 
-SCP-093 and its test logs (scp-wiki.wikidot.com/scp-093, author unknown, rewritten by NekoChris) are licensed CC BY-SA 3.0. Writing and art derived from them in this project are shared under CC BY-SA 3.0 as well.
+Tether's own story, design and writing (docs/TETHER.md and what is built from it) belong to this project.
 
-The Unclean model is built from a Mixamo character (Adobe), used under Mixamo's royalty-free terms; it is not covered by the CC BY-SA licence above.
+The old test worlds and the archived design document are derived from SCP-093 and its test logs (scp-wiki.wikidot.com/scp-093, author unknown, rewritten by NekoChris), licensed CC BY-SA 3.0, and that material in this repository is shared under CC BY-SA 3.0 as well. It will be removed as the descents replace it.
+
+The figure model (the Still, formerly the Unclean) is built from a Mixamo character (Adobe), used under Mixamo's royalty-free terms; it is not covered by the CC BY-SA licence above.
