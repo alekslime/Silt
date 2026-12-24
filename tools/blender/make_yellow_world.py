@@ -10,7 +10,7 @@ Run:
                       front toward Godot +Z, with collision
   sink_counter.glb    washroom counter with three basins
   filing_cabinet.glb, ceiling_light.glb (a lit fluorescent panel),
-  water_cooler.glb
+  water_cooler.glb, atrium_wall.glb (100 x 80 m of office windows facing Godot +Z)
 
 Coordinates: Blender (x, y, z) becomes Godot (x, z, -y).
 """
@@ -231,3 +231,23 @@ cyl(bm, (0, 0, 1.0), (0, 0, 1.45), 0.15, segs=8, mat=0)
 make_object("Cooler", bm, [blue, white])
 colonly_box("Cooler", (0, 0, 0.5), (0.34, 0.34, 1.0))
 export("water_cooler")
+
+# --- Atrium wall ------------------------------------------------------------------------------
+# 100 m wide, 80 m tall, facing Blender -Y (Godot +Z): floor after floor of office
+# windows, a few of them still lit. The level stands four of these around a void.
+reset()
+wall_m = material("AtriumWall", (0.42, 0.38, 0.28))
+dark_m = material("AtriumDark", (0.06, 0.055, 0.04), rough=0.4)
+lit_m = emissive("AtriumLit", (1.0, 0.88, 0.55), 1.4)
+bm = bmesh.new()
+poly(bm, [(-50, 0, 0), (50, 0, 0), (50, 0, 80), (-50, 0, 80)], 0)
+z = 1.0
+while z < 79:
+    x = -49.0
+    while x < 48.5:
+        m = 2 if rng.random() < 0.05 else 1
+        poly(bm, [(x, -0.03, z), (x + 1.6, -0.03, z), (x + 1.6, -0.03, z + 1.7), (x, -0.03, z + 1.7)], m)
+        x += 2.0
+    z += 3.2
+make_object("AtriumWall", bm, [wall_m, dark_m, lit_m])
+export("atrium_wall")
