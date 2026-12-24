@@ -419,6 +419,55 @@ def city_wind():
     return [math.tanh(1.5 * s) for s in out[:n - fade]]
 
 
+def sigh():
+    """A long, low exhale, as if something finally put down a weight."""
+    n = int(RATE * 2.6)
+    breath = lowpass(noise(n), 700)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        e = min(1.0, t / 0.25) * math.exp(-max(0.0, t - 0.25) * 1.4)
+        tone = 0.12 * math.sin(TWO_PI_F(t, 92.0 - 18.0 * t))
+        out.append((2.2 * breath[i] + tone) * e)
+    return [math.tanh(1.2 * s) for s in out]
+
+
+def rail_shot():
+    """The Tears revolver: a magnetic snap and a needle's hiss, not a bang."""
+    n = int(RATE * 0.5)
+    snap = [math.sin(TWO_PI_F(i / RATE, 1800.0 - 2600.0 * i / RATE)) * e
+            for i, e in enumerate(env(n, 0.0005, 0.03))]
+    hiss = [s * e * 0.35 for s, e in zip(noise(n), env(n, 0.002, 0.12))]
+    return [math.tanh(1.4 * s) for s in mix(snap, hiss)]
+
+
+def safe_open():
+    """Tumblers clicking into place, a heavy bolt, a door on stiff hinges."""
+    n = int(RATE * 2.0)
+    out = [0.0] * n
+    for k, t0 in enumerate((0.0, 0.18, 0.36, 0.54)):
+        i0 = int(t0 * RATE)
+        for i in range(int(0.02 * RATE)):
+            out[i0 + i] += rng.uniform(-1, 1) * 0.5 * (1 - i / (0.02 * RATE))
+    i0 = int(0.8 * RATE)
+    for i in range(int(0.15 * RATE)):
+        out[i0 + i] += math.sin(TWO_PI_F(i / RATE, 90.0)) * 0.7 * math.exp(-i / (0.04 * RATE))
+    i0 = int(1.05 * RATE)
+    for i in range(n - i0):
+        t = i / RATE
+        out[i0 + i] += 0.25 * math.sin(TWO_PI_F(t, 300.0 + 120.0 * math.sin(TWO_PI_F(t, 3.0)))) * math.exp(-t * 2.5)
+    return [math.tanh(1.3 * s) for s in out]
+
+
+def office_hum():
+    """4 s loop: fluorescent tubes buzzing over an empty office."""
+    n = int(RATE * 4)
+    out = [0.22 * math.sin(TWO_PI_F(i / RATE, 120.0)) + 0.08 * math.sin(TWO_PI_F(i / RATE, 240.0))
+           + 0.04 * math.sin(TWO_PI_F(i / RATE, 360.0)) for i in range(n)]
+    buzz = lowpass(noise(n), 3000)
+    return [math.tanh(1.2 * (o + 0.05 * b)) for o, b in zip(out, buzz)]
+
+
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "."
     os.makedirs(out, exist_ok=True)
@@ -433,5 +482,6 @@ if __name__ == "__main__":
                      ("crowd_shuffle", crowd_shuffle),
                      ("engine_loop", engine_loop), ("car_door", car_door), ("lift_ding", lift_ding),
                      ("lift_motor", lift_motor), ("breaker", breaker), ("power_down", power_down),
-                     ("city_wind", city_wind)]:
+                     ("city_wind", city_wind), ("sigh", sigh), ("rail_shot", rail_shot),
+                     ("safe_open", safe_open), ("office_hum", office_hum)]:
         write(os.path.join(out, f"{name}.wav"), fn())
