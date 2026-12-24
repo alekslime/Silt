@@ -21,6 +21,10 @@ var _objective: Label
 var _doc_panel: ColorRect
 var _doc_title: Label
 var _doc_body: Label
+var _doc_foot: Label
+var _doc_pages := PackedStringArray()
+var _doc_page := 0
+const PAGE_CHARS := 620
 var _debrief: ColorRect
 var _debrief_text: Label
 var _font: Font
@@ -114,6 +118,7 @@ func _build_document(root: Control, font: Font) -> void:
 	_doc_body = _paper_label(_doc_panel, font, 16, Vector2(36, 92), Vector2(568, 390))
 	var foot := _paper_label(_doc_panel, font, 15, Vector2(36, 494), Vector2(568, 30))
 	foot.text = "E — PUT AWAY"
+	_doc_foot = foot
 	foot.horizontal_alignment = HORIZONTAL_ALIGNMENT_RIGHT
 	_doc_panel.visible = false
 
@@ -149,8 +154,41 @@ func set_objective(text: String) -> void:
 
 func show_document(doc: Dictionary) -> void:
 	_doc_title.text = doc.get("title", "")
-	_doc_body.text = doc.get("text", "")
+	_doc_pages = _paginate(doc.get("text", ""))
+	_doc_page = 0
+	_show_page()
 	_doc_panel.visible = true
+
+
+## Next page of the open document (wraps to the first).
+func next_page() -> void:
+	if not _doc_panel.visible or _doc_pages.size() < 2:
+		return
+	_doc_page = (_doc_page + 1) % _doc_pages.size()
+	_show_page()
+
+
+func _show_page() -> void:
+	_doc_body.text = _doc_pages[_doc_page] if _doc_pages.size() > 0 else ""
+	if _doc_pages.size() > 1:
+		_doc_foot.text = "PAGE %d / %d · CLICK — TURN · E — PUT AWAY" % [_doc_page + 1, _doc_pages.size()]
+	else:
+		_doc_foot.text = "E — PUT AWAY"
+
+
+## Splits text into pages at paragraph breaks, about PAGE_CHARS each.
+func _paginate(text: String) -> PackedStringArray:
+	var pages := PackedStringArray()
+	var cur := ""
+	for para in text.split("\n\n"):
+		if cur != "" and cur.length() + para.length() > PAGE_CHARS:
+			pages.append(cur)
+			cur = para
+		else:
+			cur = para if cur == "" else cur + "\n\n" + para
+	if cur != "":
+		pages.append(cur)
+	return pages
 
 
 func hide_document() -> void:

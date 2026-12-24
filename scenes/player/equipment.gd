@@ -26,6 +26,7 @@ signal hands_full
 signal exit_blocked
 signal document_opened(doc: Dictionary)
 signal document_closed
+signal page_turned
 signal door_locked
 
 @export_group("Pistol")
@@ -103,7 +104,9 @@ func _physics_process(delta: float) -> void:
 		director = get_tree().get_first_node_in_group(&"unclean_director") as UncleanDirector
 	_update_looking_at()
 	var hidden := player.is_hidden()
-	if Input.is_action_just_pressed("fire") and not Inputs.is_recapture_click() and not hidden:
+	if Input.is_action_just_pressed("fire") and not reading.is_empty() and not Inputs.is_recapture_click():
+		page_turned.emit() # Reading: the click turns the page instead.
+	elif Input.is_action_just_pressed("fire") and not Inputs.is_recapture_click() and not hidden:
 		try_fire()
 	if Input.is_action_just_pressed("throw") and not Inputs.is_recapture_click() and not hidden:
 		try_throw()
@@ -158,6 +161,8 @@ func try_fire() -> void:
 	if not hit.is_empty() and hit.collider is Watcher:
 		target = hit.collider
 		(target as Watcher).knock_down(knockdown_seconds)
+	elif not hit.is_empty() and director:
+		director.hit_crowd(hit.rid, knockdown_seconds)
 	if director:
 		director.make_noise(player.global_position, noise_radius)
 	fired.emit(target)
@@ -216,6 +221,7 @@ func _break_free() -> void:
 	var center := player.global_position
 	for w in director.watchers_near_player(director.grab_radius + 0.5):
 		w.shove(w.global_position - center, shove_distance, shove_down_seconds)
+	director.shove_crowds(center, director.grab_radius + 0.5, shove_distance, shove_down_seconds)
 	director.break_hold()
 	broke_free.emit()
 

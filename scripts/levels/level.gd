@@ -43,6 +43,7 @@ func _ready() -> void:
 	eq.exit_blocked.connect(func(): hud.show_prompt("SOMETHING IS STANDING RIGHT OUTSIDE", 2.5))
 	eq.document_opened.connect(func(doc): hud.show_document(doc))
 	eq.document_closed.connect(hud.hide_document)
+	eq.page_turned.connect(hud.next_page)
 	eq.door_locked.connect(func(): hud.show_prompt("LOCKED", 1.5))
 	hud.show_prompt(intro_prompt, 6.0)
 	_bake_and_start.call_deferred()

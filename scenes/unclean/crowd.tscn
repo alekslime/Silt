@@ -1,0 +1,11 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/unclean/crowd.gd" id="1_crowd"]
+[ext_resource type="AudioStream" path="res://assets/audio/crowd_shuffle.wav" id="2_shuffle"]
+
+[node name="Crowd" type="Node3D"]
+script = ExtResource("1_crowd")
+
+[node name="Shuffle" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("2_shuffle")
+volume_db = -40.0

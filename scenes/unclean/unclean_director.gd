@@ -123,6 +123,8 @@ func make_noise(pos: Vector3, radius: float) -> void:
 	for w in watchers:
 		if w.global_position.distance_to(pos) <= radius:
 			w.alert(noise_alert_seconds)
+	for c in crowds():
+		c.alert(noise_alert_seconds)
 	if enabled:
 		for i in noise_spawns:
 			try_spawn()
@@ -145,6 +147,26 @@ func watchers_near_player(radius: float) -> Array[Watcher]:
 		if w.flat_distance_to_player() <= radius:
 			out.append(w)
 	return out
+
+
+## Crowds (hundreds of figures as one node) in the scene; they count toward
+## gatherings like Watchers do.
+func crowds() -> Array:
+	return get_tree().get_nodes_in_group(&"crowd")
+
+
+## Cut free: crowd figures in reach are thrown back too.
+func shove_crowds(center: Vector3, radius: float, distance: float, seconds: float) -> void:
+	for c in crowds():
+		c.shove_near(center, radius, distance, seconds)
+
+
+## A bullet hit a body that isn't a node: maybe a crowd figure.
+func hit_crowd(rid: RID, seconds: float) -> bool:
+	for c in crowds():
+		if c.hit(rid, seconds):
+			return true
+	return false
 
 
 ## Brings the crowd up to `count`, one every `interval` seconds, out of sight.
@@ -181,6 +203,8 @@ func signal_level() -> float:
 		if w.is_down():
 			continue
 		nearest = minf(nearest, w.global_position.distance_to(player.global_position))
+	for c in crowds():
+		nearest = minf(nearest, c.nearest_distance(player.global_position))
 	var proximity := clampf(1.0 - (nearest - 1.5) / 6.0, 0.0, 1.0) * 0.45
 	return maxf(proximity, gather)
 
@@ -226,7 +250,11 @@ func _update_spawning(delta: float) -> void:
 
 func _update_gathering(delta: float) -> void:
 	# A hidden subject can't be gathered: the crowd has lost track of them.
-	close_count = 0 if player.is_hidden() else watchers_near_player(grab_radius).size()
+	close_count = 0
+	if not player.is_hidden():
+		close_count = watchers_near_player(grab_radius).size()
+		for c in crowds():
+			close_count += c.count_near(player.global_position, grab_radius)
 	if close_count >= gather_count:
 		gather = minf(gather + delta / gather_time, 1.0)
 	else:
