@@ -12,14 +12,15 @@ Open the folder in Godot 4.7 and press F5, or:
 godot --path .
 ```
 
-The game opens on test selection (press 1–4): the Blue world (`scenes/blue/blue_world.tscn`), the Green world (`scenes/green/green_world.tscn`), the Violet world (`scenes/violet/violet_world.tscn`) or the Amber world (`scenes/amber/amber_world.tscn`). The gray-box test room (`scenes/levels/test_room.tscn`) is still there for trying the systems out.
+The game opens on test selection (press 1–5): the Blue world (`scenes/blue/blue_world.tscn`), the Green world (`scenes/green/green_world.tscn`), the Violet world (`scenes/violet/violet_world.tscn`), the Yellow world (`scenes/yellow/yellow_world.tscn`) or the Amber world (`scenes/amber/amber_world.tscn`). The gray-box test room (`scenes/levels/test_room.tscn`) is still there for trying the systems out.
 
 | Key | Action |
 |---|---|
 | WASD / arrows | Move |
 | Shift | Sprint (limited by breath) |
 | F | Wrist light on/off (battery drains) |
-| Left mouse | Fire the pistol (24 rounds, no refills) |
+| Left mouse | Fire the pistol (24 rounds, no refills) or the Tears revolver |
+| Q | Switch between the pistol and the Tears revolver (once you have it) |
 | Right mouse | Throw a bottle or can |
 | Left mouse (reading) | Turn the page |
 | E | Take, read or open what's under the crosshair, step into or out of a locker, grab the cable at the bottom of a shaft; mash it to cut free when held (needs the knife) |
@@ -43,20 +44,21 @@ scenes/shaft/    shaft volumes: hang on the cable, lower and climb
 scenes/blue/     the Blue world: story script, the figure, the crawler, the clipping
 scenes/green/    the Green world: story script, the scarecrow, the photograph and the diary
 scenes/violet/   the Violet world: story script, the car, the lift, the breaker, its documents
+scenes/yellow/   the Yellow world: story script, the wall safe, the terminal and the diary
 scenes/amber/    the Amber world: story script, storms, the Unburied (giant.gd)
 scenes/menu/     test selection
 scenes/levels/   level base class wiring, test room
 scripts/levels/  Level base class
 scripts/fx/      small effects (flickering lamp, spinner, scatter for fields, skin)
-scripts/interact/ Relay: something you press that belongs to another node (a lift panel)
+scripts/interact/ Relay: something you press that belongs to another node (a lift button, the safe dial)
 shaders/         ps1_world (vertex snap + procedural pixel texture), ps1_post (dither, colour depth, vignette, grain)
 materials/       gray-box materials using ps1_world
 scripts/core/    input map (registered in code), screenshot helper
 assets/models/   exported models (.glb)
 assets/audio/    sound effects (.wav)
 assets/source/   Blender sources (ignored by Godot)
-tools/blender/   scripts that build models (make_watcher.py, make_props.py, make_blue_world.py, make_green_world.py, make_violet_world.py, make_amber_world.py)
-tools/levels/    level generators (gen_blue_world.py, gen_green_world.py, gen_violet_world.py, gen_amber_world.py; tscn.py writes the files)
+tools/blender/   scripts that build models (make_watcher.py, make_props.py, make_blue_world.py, make_green_world.py, make_violet_world.py, make_yellow_world.py, make_amber_world.py)
+tools/levels/    level generators (gen_blue_world.py, gen_green_world.py, gen_violet_world.py, gen_yellow_world.py, gen_amber_world.py; tscn.py writes the files)
 tools/audio/     script that synthesizes the sound effects
 tests/           automated tests, screenshot poses
 docs/            design document
@@ -88,6 +90,16 @@ Read the ledger and the next ride down stops at 13. The doors open on a dark off
 
 The floors are closer together than 74 storeys would be, so the ward is within the 300 m cable.
 
+## The Yellow world
+
+After the Yellow test log: an office tower that goes on for ever, and no cable. You come through the washroom mirror on floor 0, and the only way back is to lay the disc on that mirror again. The terminal on the nearest desk welcomes you back by name (your login name).
+
+The lift goes down to the observation deck on −110. It looks out over an atrium a hundred metres across, and three hundred people stand on its floor far below, looking up at you. A diary on the deck tells you about the safe on 54, gives its combination, and ends: "I suspect they are us."
+
+On the ride up to 54 the lights go out. When they come back there are fourteen people in the lift who weren't there before. They do nothing; they stand there facing you. The lift won't leave while any of them is standing in it. Inside R. Hale's office on 54, the safe holds the Tears revolver: 24 rounds, quiet, and each one gives one of the Unclean rest for good. To get back down you have to clear the lift. Knock them down with the 9mm (they stay down only while you watch them), or spend Tears rounds, which never come back. Floor 0 has filled up by the time you return. Get to the mirror.
+
+The floors are as close together as the lift needs them to be.
+
 ## The Amber world
 
 Ours, not from the test logs. Golden dunes under a low sun, the ribs and skull of dead giants half buried in the sand, and 230 m out, the bell tower of a sunken basilica. Inside it, on a pedestal, is a Tears round. Take it and be reeled home.
@@ -103,6 +115,8 @@ The Unclean only move when you are not watching them. They count as watched when
 The pistol never kills. A hit knocks a Watcher down for 8 seconds; it stays down while you watch it and is up the moment you look away. Every shot is loud: Watchers within 30 m hurry for a while, and another is drawn in from out of sight.
 
 The field knife isn't issued: in the Blue world it lies in room 3; in the test room, on the table by the mirror. When three or more Watchers have hold of you, mash E to saw free. Each press costs breath. Break free and they are shoved back and knocked down, and the hold resets.
+
+The Tears revolver is in a safe in the Yellow world. A Tears round makes no noise. It gives one of the Unclean rest: it sighs, sinks and crumbles away for good. There are 24 rounds and no more. Q switches weapons.
 
 ## Throwing and hiding
 
@@ -120,6 +134,7 @@ blender --background --python tools/blender/make_props.py -- assets/models asset
 blender --background --python tools/blender/make_blue_world.py -- assets/models assets/source
 blender --background --python tools/blender/make_green_world.py -- assets/models assets/source
 blender --background --python tools/blender/make_violet_world.py -- assets/models assets/source
+blender --background --python tools/blender/make_yellow_world.py -- assets/models assets/source
 blender --background --python tools/blender/make_amber_world.py -- assets/models assets/source
 python tools/audio/make_sfx.py assets/audio
 ```
@@ -134,6 +149,7 @@ godot --headless --path . --fixed-fps 60 res://tests/stealth_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/blue_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/green_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/violet_test.tscn
+godot --headless --path . --fixed-fps 60 res://tests/yellow_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/amber_test.tscn
 ```
 
@@ -144,7 +160,7 @@ godot --path . --fixed-fps 60 res://tests/screenshot_pose.tscn -- --screenshot=/
 godot --path . --fixed-fps 60 res://tests/blue_shot.tscn -- --shot=tunnel --screenshot=/path/shot.png --frames=260
 ```
 
-`blue_shot` takes `--shot=plain|back|hole|shaft|tunnel|room3|figure`; `green_shot` takes `--shot=road|farm|house|shelter|barn|scarecrow|crowd|crowdback`; `violet_shot` takes `--shot=avenue|tower|lobby|cab|ward|window|floor13|floor13lit|car|chase`; `amber_shot` takes `--shot=start|close|under|hand|steeple|storm|back`.
+`blue_shot` takes `--shot=plain|back|hole|shaft|tunnel|room3|figure`; `green_shot` takes `--shot=road|farm|house|shelter|barn|scarecrow|crowd|crowdback`; `violet_shot` takes `--shot=avenue|tower|lobby|cab|ward|window|floor13|floor13lit|car|chase`; `yellow_shot` takes `--shot=washroom|office|deck|atrium|fourteen|safe|revolver|return`; `amber_shot` takes `--shot=start|close|under|hand|steeple|storm|back`.
 
 ## License
 
