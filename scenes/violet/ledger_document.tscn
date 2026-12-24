@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/pickups/document.gd" id="1_doc"]
+[ext_resource type="PackedScene" path="res://assets/models/diary.glb" id="2_model"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_doc"]
+size = Vector3(0.25, 0.1, 0.3)
+
+[node name="Ledger" type="StaticBody3D"]
+collision_layer = 16
+collision_mask = 0
+script = ExtResource("1_doc")
+title = "PATIENT LEDGER — WARD 74"
+text = "WARD 74 · RECOVERY TUBES · ADMISSIONS AND OUTCOMES
+
+Tube 1 · F. Adeyemi, 34 · Wrath · Tears x3, Nutrient, Blessing · UNCLEAN. Released to the street.
+
+Tube 2 · H. Marr, 61 · Doubt · Tears x2, Blessing · CLEAN. Returned to the Office with thanks.
+
+Tube 3 · (name withheld by order) · Wrath, Defiance · Tears x6 · UNCLEAN. Kept for study.
+
+Tube 4 · E. Sorensen, 19 · Wrath: struck an Officer during inspection · see chart · Tears x5 · UNCLEAN.
+
+Tube 5 · R. Calloway, 8 · Pride (refused to name her father's sins) · Nutrient, Blessing · UNCLEAN.
+
+Tears are short this month. The Office says Nutrient serves as well in most cases. Blessing without Tears per Directive 9.
+
+Tube 6 · M. Ibarra, 44 · Wrath · Nutrient x4, Blessing · UNCLEAN. Still responsive. Asks for water. Do not give water.
+
+Tube 7 · J. Okafor, 52 · Wrath · Nutrient · UNCLEAN. Day 400. Still responsive. Do not drain.
+
+Tube 8 · unnamed Officer of the Office, rank stripped · Wrath · Tears x1 (last vial) · UNCLEAN.
+
+All patients this quarter: Unclean. The Office asks how many of them were angry with the Office before treatment. I have answered: all of them.
+
+Ward closed. Tubes sealed. Staff to the Evacuation Train with the remaining Tears. Leave the patients. They will not mind. They do not mind anything now.
+
+— Ward Sister A. Thorne"
+display_name = "LEDGER"
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+shape = SubResource("BoxShape3D_doc")
+
+[node name="Model" parent="." instance=ExtResource("2_model")]

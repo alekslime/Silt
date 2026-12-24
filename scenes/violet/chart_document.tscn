@@ -1,0 +1,36 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/pickups/document.gd" id="1_doc"]
+[ext_resource type="PackedScene" path="res://assets/models/clipping.glb" id="2_model"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_doc"]
+size = Vector3(0.3, 0.08, 0.38)
+
+[node name="Chart" type="StaticBody3D"]
+collision_layer = 16
+collision_mask = 0
+script = ExtResource("1_doc")
+title = "SIN CHART — TUBE 4"
+text = "PATIENT 4471 · E. SORENSEN · AGE 19 · TUBE 4
+
+SINS OF RECORD
+Wrath. Struck an Officer of the Office during a lawful inspection of the family residence.
+Pride. Refused confession on three occasions.
+Doubt. Asked what the Tears are made of.
+
+PATIENT'S STATEMENT
+\"He hit my mother first. He had the badge, so it didn't count. I'd do it again.\"
+
+ASSESSMENT
+The patient's statement is itself an act of Pride. Add one dose.
+The patient shows no regret. Regret is required for purification. Without it the Tears have nothing to draw out.
+
+RECOMMENDED: Tears x5, Blessing.
+OUTCOME: Unclean. Patient still does not regret it. Patient is now unable to say so."
+display_name = "SIN CHART"
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+shape = SubResource("BoxShape3D_doc")
+
+[node name="Model" parent="." instance=ExtResource("2_model")]

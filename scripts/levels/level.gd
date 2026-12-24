@@ -32,6 +32,7 @@ func _ready() -> void:
 	tether.returned.connect(_on_returned)
 	tether.reel_stopped.connect(_on_reel_stopped)
 	tether.limit_reached.connect(func(): hud.show_prompt("END OF CABLE", 2.0))
+	tether.reel_refused.connect(func(reason): hud.show_prompt(reason, 2.5))
 	tether.tugged.connect(func(_s): hud.show_prompt("SOMETHING PULLED THE CABLE", 2.5))
 	player.battery_depleted.connect(func(): hud.show_prompt("LIGHT BATTERY DEAD", 3.0))
 	director.subject_lost.connect(_on_lost)

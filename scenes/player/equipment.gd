@@ -60,7 +60,7 @@ signal door_locked
 var player: Player
 var director: UncleanDirector
 var struggle := 0.0 ## 0..1
-var looking_at: Node3D ## A Pickup, HidingSpot, Door or Document under the crosshair.
+var looking_at: Node3D ## A Pickup, HidingSpot, Door, Document or anything in the "interactable" group.
 var throwables: Array[StringName] = []
 var tears_rounds := 0 ## Rounds for the Tears revolver, found in the worlds.
 var reading := {} ## The document open on screen, if any ({title, text}).
@@ -118,6 +118,8 @@ func _physics_process(delta: float) -> void:
 		elif hidden:
 			if not player.leave_hiding():
 				exit_blocked.emit()
+		elif player.vehicle:
+			player.vehicle.interact(player) # Get out.
 		elif held:
 			_struggle_press()
 		elif looking_at is Door:
@@ -128,6 +130,8 @@ func _physics_process(delta: float) -> void:
 			_read(looking_at)
 		elif player.can_climb():
 			player.start_climb()
+		elif looking_at and looking_at.is_in_group(&"interactable"):
+			looking_at.interact(player)
 		elif looking_at is HidingSpot:
 			player.enter_hiding(looking_at)
 		elif looking_at is Pickup:
@@ -250,7 +254,7 @@ func _update_looking_at() -> void:
 	if hit.is_empty():
 		return
 	var c: Node = hit.collider
-	if c is Pickup or c is HidingSpot or c is Document:
+	if c is Pickup or c is HidingSpot or c is Document or c.is_in_group(&"interactable"):
 		looking_at = c
 	elif c.owner is Door and not (c.owner as Door).is_open:
 		looking_at = c.owner
@@ -266,6 +270,8 @@ func looking_at_prompt() -> String:
 		return (looking_at as Door).display_prompt()
 	if looking_at is Document:
 		return "READ " + (looking_at as Document).display_name
+	if looking_at and looking_at.is_in_group(&"interactable"):
+		return looking_at.interact_prompt()
 	return ""
 
 

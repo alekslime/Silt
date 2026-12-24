@@ -5,7 +5,8 @@ extends Control
 const TESTS := [
 	{"key": KEY_1, "name": "BLUE", "note": "Test log 093-Blue", "scene": "res://scenes/blue/blue_world.tscn"},
 	{"key": KEY_2, "name": "GREEN", "note": "Test log 093-Green", "scene": "res://scenes/green/green_world.tscn"},
-	{"key": KEY_3, "name": "AMBER", "note": "Unlisted. Disc recovered from the Basilica site", "scene": "res://scenes/amber/amber_world.tscn"},
+	{"key": KEY_3, "name": "VIOLET", "note": "Test log 093-Violet", "scene": "res://scenes/violet/violet_world.tscn"},
+	{"key": KEY_4, "name": "AMBER", "note": "Unlisted. Disc recovered from the Basilica site", "scene": "res://scenes/amber/amber_world.tscn"},
 ]
 
 func _ready() -> void:

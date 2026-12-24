@@ -1,0 +1,34 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/pickups/document.gd" id="1_doc"]
+[ext_resource type="PackedScene" path="res://assets/models/terminal.glb" id="2_model"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_doc"]
+size = Vector3(0.45, 0.4, 0.6)
+
+[node name="Directory" type="StaticBody3D"]
+collision_layer = 16
+collision_mask = 0
+script = ExtResource("1_doc")
+title = "FAITHFUL OS — BUILDING DIRECTORY"
+text = "FAITHFUL OS 4.1 · X.E.A. RESEARCH PARTNERS
+Good evening, visitor. Every soul is a work in progress.
+
+L        Reception · Intake · Quiet Room
+2–12     Administration · The Office liaison
+14–40    Records of Conduct
+41–73    Residence (Clean staff only)
+74       Recovery & Purification: Tears · Nutrient · Blessing
+
+Visitors to floor 74 must carry a referral and a signed confession. Do not speak to patients. Do not tap on the tubes. Patients can hear you.
+
+There is no floor 13. Please do not ask the lift for it.
+
+Last login: 1,209 days ago."
+display_name = "TERMINAL"
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+shape = SubResource("BoxShape3D_doc")
+
+[node name="Model" parent="." instance=ExtResource("2_model")]

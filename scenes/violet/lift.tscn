@@ -1,0 +1,117 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/violet/lift.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/lift_cab.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/interact/relay.gd" id="3"]
+[ext_resource type="AudioStream" path="res://assets/audio/lift_motor.wav" id="4"]
+[ext_resource type="AudioStream" path="res://assets/audio/lift_ding.wav" id="5"]
+[ext_resource type="AudioStream" path="res://assets/audio/power_down.wav" id="6"]
+
+[sub_resource type="BoxShape3D" id="floor"]
+size = Vector3(2.2, 0.1, 2.0)
+
+[sub_resource type="BoxShape3D" id="ceil"]
+size = Vector3(2.2, 0.08, 2.0)
+
+[sub_resource type="BoxShape3D" id="back"]
+size = Vector3(2.2, 2.6, 0.06)
+
+[sub_resource type="BoxShape3D" id="side"]
+size = Vector3(0.06, 2.6, 2.0)
+
+[sub_resource type="BoxShape3D" id="front"]
+size = Vector3(0.5, 2.6, 0.06)
+
+[sub_resource type="BoxShape3D" id="lintel"]
+size = Vector3(1.2, 0.4, 0.06)
+
+[sub_resource type="BoxShape3D" id="door"]
+size = Vector3(1.2, 2.2, 0.06)
+
+[sub_resource type="BoxShape3D" id="panel"]
+size = Vector3(0.3, 0.55, 0.12)
+
+[node name="Lift" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Cab" type="StaticBody3D" parent="."]
+collision_layer = 64
+collision_mask = 0
+
+[node name="Model" parent="Cab" instance=ExtResource("2")]
+
+[node name="Floor" type="CollisionShape3D" parent="Cab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.05, 0)
+shape = SubResource("floor")
+
+[node name="Ceiling" type="CollisionShape3D" parent="Cab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.6, 0)
+shape = SubResource("ceil")
+
+[node name="Back" type="CollisionShape3D" parent="Cab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3, -0.98)
+shape = SubResource("back")
+
+[node name="SideL" type="CollisionShape3D" parent="Cab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.08, 1.3, 0)
+shape = SubResource("side")
+
+[node name="SideR" type="CollisionShape3D" parent="Cab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 1.08, 1.3, 0)
+shape = SubResource("side")
+
+[node name="FrontL" type="CollisionShape3D" parent="Cab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.85, 1.3, 0.98)
+shape = SubResource("front")
+
+[node name="FrontR" type="CollisionShape3D" parent="Cab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.85, 1.3, 0.98)
+shape = SubResource("front")
+
+[node name="Lintel" type="CollisionShape3D" parent="Cab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.4, 0.98)
+shape = SubResource("lintel")
+
+[node name="DoorShape" type="CollisionShape3D" parent="Cab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.1, 1.03)
+shape = SubResource("door")
+
+[node name="Panel" type="StaticBody3D" parent="Cab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.78, 1.25, 0.88)
+collision_layer = 16
+collision_mask = 0
+script = ExtResource("3")
+target = NodePath("../..")
+
+[node name="Shape" type="CollisionShape3D" parent="Cab/Panel"]
+shape = SubResource("panel")
+
+[node name="Light" type="OmniLight3D" parent="Cab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.35, 0)
+light_color = Color(1, 0.95, 0.85, 1)
+light_energy = 0.9
+omni_range = 4.5
+shadow_enabled = false
+
+[node name="Indicator" type="Label3D" parent="Cab"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 2.38, 0.94)
+pixel_size = 0.004
+text = "L"
+modulate = Color(1, 0.45, 0.2, 1)
+outline_size = 0
+font_size = 40
+double_sided = false
+
+[node name="Motor" type="AudioStreamPlayer3D" parent="Cab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.8, 0)
+stream = ExtResource("4")
+volume_db = -8.0
+
+[node name="Ding" type="AudioStreamPlayer3D" parent="Cab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.3, 0.8)
+stream = ExtResource("5")
+volume_db = -6.0
+
+[node name="PowerDown" type="AudioStreamPlayer3D" parent="Cab"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, 0)
+stream = ExtResource("6")

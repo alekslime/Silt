@@ -42,6 +42,7 @@ var light_on := true
 var external_control := false
 var external_velocity := Vector3.ZERO
 var hiding: HidingSpot ## Set while inside a hiding spot.
+var vehicle: Node3D ## Set while driving; the vehicle carries the subject along.
 var shaft: ShaftZone ## Set while inside a shaft's volume.
 var rappelling := false
 var _rappel_armed := false
@@ -76,14 +77,14 @@ func horizontal_speed() -> float:
 
 func is_sprinting() -> bool:
 	return Input.is_action_pressed("sprint") and get_move_input().y < -0.1 \
-			and not _exhausted and not external_control
+			and not _exhausted and not external_control and vehicle == null
 
 
 func _physics_process(delta: float) -> void:
 	_look(Inputs.consume_look())
 	_update_light(delta)
 	_update_shake(delta)
-	if hiding:
+	if hiding or vehicle:
 		velocity = Vector3.ZERO
 		_update_stamina(delta, false)
 		_follow_flashlight(delta)
@@ -249,6 +250,21 @@ func enter_hiding(spot: HidingSpot) -> void:
 	head.rotation.x = 0.0
 	velocity = Vector3.ZERO
 	spot.set_occupied(self)
+
+
+## Gets into a vehicle. The vehicle places the subject each frame.
+func enter_vehicle(v: Node3D) -> void:
+	vehicle = v
+	$Collision.disabled = true
+	velocity = Vector3.ZERO
+
+
+## Gets out at `at` (the vehicle has checked there is room).
+func leave_vehicle(at: Vector3) -> void:
+	vehicle = null
+	global_position = at
+	velocity = Vector3.ZERO
+	$Collision.disabled = false
 
 
 ## Steps out, unless something is standing right outside. Returns success.

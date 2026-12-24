@@ -1,0 +1,28 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/violet/breaker.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/models/breaker_box.glb" id="2"]
+[ext_resource type="Script" path="res://scripts/interact/relay.gd" id="3"]
+[ext_resource type="AudioStream" path="res://assets/audio/breaker.wav" id="4"]
+
+[sub_resource type="BoxShape3D" id="box"]
+size = Vector3(0.6, 0.8, 0.3)
+
+[node name="Breaker" type="Node3D"]
+script = ExtResource("1")
+
+[node name="Model" parent="." instance=ExtResource("2")]
+
+[node name="Handle" type="StaticBody3D" parent="."]
+collision_layer = 17
+collision_mask = 0
+script = ExtResource("3")
+target = NodePath("..")
+
+[node name="Shape" type="CollisionShape3D" parent="Handle"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, -0.1)
+shape = SubResource("box")
+
+[node name="Sound" type="AudioStreamPlayer3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0.1)
+stream = ExtResource("4")

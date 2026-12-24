@@ -20,6 +20,7 @@ signal reel_stopped(reason: StringName)
 signal returned ## The subject reached the mirror while being reeled.
 signal tugged(strength: float)
 signal limit_reached
+signal reel_refused(reason: String) ## R pressed while reeling can't happen (driving, up a tower).
 
 enum ReelState { IDLE, CHARGING, BLOCKED, REELING }
 
@@ -33,6 +34,9 @@ enum ReelState { IDLE, CHARGING, BLOCKED, REELING }
 @export var return_distance := 1.2
 @export_flags_3d_physics var collision_mask := 1
 @export var cable_color := Color(0.42, 0.36, 0.18)
+## When set, Control can't reel the subject in and says why (e.g. up a tower,
+## where the cable runs down a lift shaft). Driving always blocks the reel.
+@export var reel_lock := ""
 
 var player: Player
 var anchor: Node3D
@@ -51,6 +55,7 @@ var _material := StandardMaterial3D.new()
 
 
 func _ready() -> void:
+	add_to_group(&"tether")
 	process_physics_priority = 10 # After the player has moved this frame.
 	player = get_node(player_path) as Player
 	anchor = get_node(anchor_path) as Node3D
@@ -182,6 +187,11 @@ func _unwrap(a: Vector3) -> void:
 			return
 
 
+## The cable's length if the subject's feet were at `feet` (same corners).
+func length_at(feet: Vector3) -> float:
+	return _compute_length(feet + attach_offset)
+
+
 func _compute_length(a: Vector3) -> float:
 	var total := 0.0
 	for i in range(1, points.size()):
@@ -224,6 +234,11 @@ func _set_reel_state(s: ReelState) -> void:
 
 func _update_reel(delta: float, a: Vector3) -> void:
 	var holding := Input.is_action_pressed("reel") and not player.is_hidden()
+	var lock := "CAN'T REEL IN A MOVING VEHICLE — GET OUT FIRST" if player.vehicle else reel_lock
+	if holding and lock != "":
+		if Input.is_action_just_pressed("reel"):
+			reel_refused.emit(lock)
+		holding = false
 	var moving := player.wants_to_move()
 
 	if reel_state == ReelState.REELING:
