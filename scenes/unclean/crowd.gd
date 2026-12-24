@@ -42,6 +42,9 @@ var _down := PackedFloat32Array()
 var _active := PackedByteArray()
 var _los := PackedByteArray()
 var _bodies: Array[RID] = []
+var _rest := PackedFloat32Array() ## Seconds since given rest; -1 for none.
+var rested := 0 ## Given rest (Tears) so far.
+var _sighs: Array[AudioStreamPlayer3D] = []
 var _shape: RID
 var _mm: MultiMesh
 var _los_i := 0
@@ -64,6 +67,13 @@ func _ready() -> void:
 	add_child(mmi)
 	_shape = PhysicsServer3D.capsule_shape_create()
 	PhysicsServer3D.shape_set_data(_shape, {"radius": 0.3, "height": 1.8})
+	for k in 3:
+		var a := AudioStreamPlayer3D.new()
+		a.stream = preload("res://assets/audio/sigh.wav")
+		a.unit_size = 4.0
+		a.top_level = true
+		add_child(a)
+		_sighs.append(a)
 
 
 func _exit_tree() -> void:
@@ -98,6 +108,7 @@ func add_figure(pos: Vector3, active := false, hold := -1.0) -> int:
 	_down.append(0.0)
 	_active.append(1 if active else 0)
 	_los.append(0)
+	_rest.append(-1.0)
 	var body := PhysicsServer3D.body_create()
 	PhysicsServer3D.body_set_mode(body, PhysicsServer3D.BODY_MODE_STATIC)
 	PhysicsServer3D.body_add_shape(body, _shape, Transform3D(Basis(), Vector3(0, 0.9, 0)))
@@ -149,6 +160,7 @@ func clear() -> void:
 	_down.clear()
 	_active.clear()
 	_los.clear()
+	_rest.clear()
 	if _mm:
 		_mm.visible_instance_count = 0
 
@@ -158,7 +170,8 @@ func clear() -> void:
 func count_near(p: Vector3, radius: float) -> int:
 	var n := 0
 	for i in count:
-		if _down[i] <= 0.0 and absf(_pos[i].y - p.y) < 1.5 and _flat(_pos[i], p) <= radius:
+		# Only figures that have come alive take hold; still ones just stand.
+		if _down[i] <= 0.0 and _active[i] == 1 and absf(_pos[i].y - p.y) < 1.5 and _flat(_pos[i], p) <= radius:
 			n += 1
 	return n
 
@@ -193,6 +206,39 @@ func hit(rid: RID, seconds: float) -> bool:
 	return true
 
 
+## A Tears round hit the body `rid`: that one is given rest. Returns true if ours.
+func rest_body(rid: RID) -> bool:
+	var i := _bodies.find(rid)
+	if i < 0:
+		return false
+	give_rest(i)
+	return true
+
+
+## It sighs, stops and crumbles; in a moment it is gone for good.
+func give_rest(i: int) -> void:
+	if _rest[i] >= 0.0:
+		return
+	_rest[i] = 0.0
+	_active[i] = 0
+	_down[i] = 9999.0
+	rested += 1
+	PhysicsServer3D.body_set_shape_disabled(_bodies[i], 0, true)
+	var s: AudioStreamPlayer3D = _sighs[rested % _sighs.size()]
+	s.global_position = _pos[i] + Vector3(0, 1.5, 0)
+	s.play()
+
+
+func is_resting(i: int) -> bool:
+	return _rest[i] >= 0.0
+
+
+## Moves figures by `offset` (riding a lift with the subject).
+func shift(i: int, offset: Vector3) -> void:
+	_pos[i] += offset
+	_place(i)
+
+
 func alert(seconds: float) -> void:
 	_alert = maxf(_alert, seconds)
 
@@ -219,7 +265,18 @@ func _physics_process(delta: float) -> void:
 	var hash := _hash()
 	moving = 0
 	var near_moving := 0
+	var i_r := count - 1
+	while i_r >= 0: # Those given rest crumble, then go.
+		if _rest[i_r] >= 0.0:
+			_rest[i_r] += delta
+			if _rest[i_r] > 2.4:
+				_remove(i_r)
+			else:
+				_place(i_r)
+		i_r -= 1
 	for i in count:
+		if _rest[i] >= 0.0:
+			continue
 		if _down[i] > 0.0:
 			# Downed figures get up only when nobody is looking.
 			if _observed(i):
@@ -329,7 +386,41 @@ func _knock(i: int, seconds: float) -> void:
 	_place(i)
 
 
+func _remove(i: int) -> void:
+	PhysicsServer3D.free_rid(_bodies[i])
+	var last := count - 1
+	if i != last:
+		_pos[i] = _pos[last]
+		_yaw[i] = _yaw[last]
+		_hold[i] = _hold[last]
+		_down[i] = _down[last]
+		_active[i] = _active[last]
+		_los[i] = _los[last]
+		_rest[i] = _rest[last]
+		_bodies[i] = _bodies[last]
+	_pos.resize(last)
+	_yaw.resize(last)
+	_hold.resize(last)
+	_down.resize(last)
+	_active.resize(last)
+	_los.resize(last)
+	_rest.resize(last)
+	_bodies.resize(last)
+	count = last
+	_mm.visible_instance_count = count
+	if i < count:
+		_place(i)
+
+
 func _place(i: int) -> void:
+	if _rest[i] >= 0.0:
+		# Sighing out: the shoulders drop, the body settles, then crumbles away.
+		var t := _rest[i]
+		var sink := clampf((t - 0.8) / 1.6, 0.0, 1.0)
+		var b := Basis(Vector3.UP, _yaw[i]) * Basis(Vector3.RIGHT, deg_to_rad(-12.0 * minf(t, 1.0)))
+		b = b.scaled(Vector3(1.0 + sink * 0.3, maxf(1.0 - sink, 0.02), 1.0 + sink * 0.3))
+		_mm.set_instance_transform(i, Transform3D(b, _pos[i]))
+		return
 	var basis := Basis(Vector3.UP, _yaw[i])
 	if _down[i] > 0.0:
 		basis = basis * Basis(Vector3.RIGHT, deg_to_rad(-84.0))

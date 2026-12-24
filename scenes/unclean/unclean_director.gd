@@ -170,6 +170,14 @@ func hit_crowd(rid: RID, seconds: float) -> bool:
 
 
 ## Brings the crowd up to `count`, one every `interval` seconds, out of sight.
+## A Tears round hit `rid`: if it was a crowd figure, it is given rest.
+func rest_crowd(rid: RID) -> bool:
+	for c in crowds():
+		if c.rest_body(rid):
+			return true
+	return false
+
+
 func burst(count: int, interval := 1.0) -> void:
 	_burst_target = mini(count, max_watchers)
 	_burst_interval = interval

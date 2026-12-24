@@ -240,17 +240,21 @@ func _process(delta: float) -> void:
 	_clock.text = "T+%02d:%02d:%02d" % [t / 3600, (t / 60) % 60, t % 60]
 
 	if player and tether:
-		var cable := "CABLE  %6.1f m  %s" % [tether.remaining(), _bar(tether.remaining() / tether.max_length)]
+		var cable := "CABLE  %6.1f m  %s" % [tether.remaining(), _bar(tether.remaining() / tether.max_length)] \
+				if tether.enabled else "CABLE  NONE"
 		var light := "LIGHT  %5d %%  %s" % [roundi(player.battery * 100.0), _bar(player.battery)]
 		var stam := "BREATH        %s" % _bar(player.stamina / player.stamina_max)
 		var bends := "BENDS  %d" % tether.corner_count()
 		var lines := [cable, light, stam, bends]
 		var eq := player.equipment
-		lines.append("9MM    %s" % (("%d / 24" % eq.rounds) if eq.has_pistol else "—"))
+		var sel := func(w: StringName) -> String: return "▸" if eq.has_revolver and eq.weapon == w else " "
+		lines.append("9MM   %s%s" % [sel.call(&"pistol"), ("%d / 24" % eq.rounds) if eq.has_pistol else "—"])
 		lines.append("KNIFE  %s" % ("YES" if eq.has_knife else "—"))
 		var carried := ", ".join(eq.throwables.map(func(i): return String(i).to_upper()))
 		lines.append("THROW  %s" % (carried if carried != "" else "—"))
-		if eq.tears_rounds > 0:
+		if eq.has_revolver:
+			lines.append("TEARS %s%d / 24" % [sel.call(&"revolver"), eq.tears_rounds])
+		elif eq.tears_rounds > 0:
 			lines.append("TEARS  %d" % eq.tears_rounds)
 		_gauge.text = "\n".join(lines)
 		_dot.visible = eq.has_pistol and not player.is_hidden()

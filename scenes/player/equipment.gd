@@ -16,6 +16,11 @@ extends Node3D
 ##
 ## Interact (E) also picks up whatever is under the crosshair, and steps
 ## into or out of a hiding spot.
+##
+## Tears revolver (found in the Yellow world; Q switches to it): needle
+## rounds of Tears on a magnetic rail, quiet. A hit gives an Unclean rest:
+## it sighs and crumbles, the only thing on the other side that lasts.
+## Rounds are few and never come back; how many are left decides the ending.
 
 signal fired(target: Node3D)
 signal dry_fired
@@ -28,6 +33,8 @@ signal document_opened(doc: Dictionary)
 signal document_closed
 signal page_turned
 signal door_locked
+signal gave_rest
+signal switched(weapon: StringName)
 
 @export_group("Pistol")
 @export var has_pistol := true
@@ -36,6 +43,10 @@ signal door_locked
 @export var shot_range := 40.0
 @export var knockdown_seconds := 8.0
 @export var noise_radius := 30.0
+
+@export_group("Tears revolver")
+@export var has_revolver := false
+@export var revolver_cooldown := 0.7
 
 @export_group("Knife")
 @export var has_knife := false
@@ -65,6 +76,7 @@ var throwables: Array[StringName] = []
 var tears_rounds := 0 ## Rounds for the Tears revolver, found in the worlds.
 var reading := {} ## The document open on screen, if any ({title, text}).
 var documents: Array[Dictionary] = [] ## Everything read so far.
+var weapon := &"pistol" ## &"pistol" or &"revolver".
 
 @onready var view_pistol: Node3D = $ViewPistol
 @onready var view_knife: Node3D = $ViewKnife
@@ -73,22 +85,28 @@ var documents: Array[Dictionary] = [] ## Everything read so far.
 @onready var snd_dry: AudioStreamPlayer = $DryClick
 @onready var snd_slash: AudioStreamPlayer = $Slash
 @onready var snd_pickup: AudioStreamPlayer = $Pickup
+@onready var view_revolver: Node3D = $ViewRevolver
+@onready var snd_rail: AudioStreamPlayer = $RailShot
 
 var _cooldown := 0.0
 var _pistol_rest: Transform3D
 var _knife_rest: Transform3D
+var _revolver_rest: Transform3D
 
 
 func _ready() -> void:
 	player = owner as Player
 	_pistol_rest = view_pistol.transform
 	_knife_rest = view_knife.transform
+	_revolver_rest = view_revolver.transform
 	muzzle_flash.light_energy = 0.0
 	_refresh_view()
 
 
 func _refresh_view() -> void:
-	view_pistol.visible = has_pistol and not player.is_hidden()
+	var armed := not player.is_hidden()
+	view_pistol.visible = has_pistol and armed and weapon == &"pistol"
+	view_revolver.visible = has_revolver and armed and weapon == &"revolver"
 	view_knife.visible = has_knife and is_held()
 
 
@@ -108,6 +126,8 @@ func _physics_process(delta: float) -> void:
 		page_turned.emit() # Reading: the click turns the page instead.
 	elif Input.is_action_just_pressed("fire") and not Inputs.is_recapture_click() and not hidden:
 		try_fire()
+	if Input.is_action_just_pressed("switch_weapon") and not hidden:
+		switch_weapon()
 	if Input.is_action_just_pressed("throw") and not Inputs.is_recapture_click() and not hidden:
 		try_throw()
 	var held := is_held()
@@ -142,7 +162,18 @@ func _physics_process(delta: float) -> void:
 
 # --- Pistol ---------------------------------------------------------------
 
+func switch_weapon() -> void:
+	if not has_revolver:
+		return
+	weapon = &"pistol" if weapon == &"revolver" and has_pistol else &"revolver"
+	_refresh_view()
+	switched.emit(weapon)
+
+
 func try_fire() -> void:
+	if weapon == &"revolver" and has_revolver:
+		_fire_tears()
+		return
 	if not has_pistol or _cooldown > 0.0:
 		return
 	_cooldown = fire_cooldown
@@ -169,6 +200,41 @@ func try_fire() -> void:
 		director.hit_crowd(hit.rid, knockdown_seconds)
 	if director:
 		director.make_noise(player.global_position, noise_radius)
+	fired.emit(target)
+
+
+func _fire_tears() -> void:
+	if _cooldown > 0.0:
+		return
+	_cooldown = revolver_cooldown
+	if tears_rounds <= 0:
+		snd_dry.play()
+		dry_fired.emit()
+		return
+	tears_rounds -= 1
+	snd_rail.play()
+	var kicked := _revolver_rest
+	kicked.origin += Vector3(0, 0.01, 0.03)
+	kicked.basis = kicked.basis.rotated(Vector3.RIGHT, 0.15)
+	var tw := create_tween()
+	tw.tween_property(view_revolver, "transform", kicked, 0.03)
+	tw.tween_property(view_revolver, "transform", _revolver_rest, 0.3)
+	var cam := player.camera
+	var from := cam.global_position
+	var q := PhysicsRayQueryParameters3D.create(from, from - cam.global_basis.z * shot_range, 1 | 4)
+	q.exclude = [player.get_rid()]
+	var hit := player.get_world_3d().direct_space_state.intersect_ray(q)
+	var target: Node3D = null
+	var rested := false
+	if not hit.is_empty() and hit.collider is Watcher:
+		target = hit.collider
+		(target as Watcher).rest()
+		rested = true
+	elif not hit.is_empty() and director:
+		rested = director.rest_crowd(hit.rid)
+	# No noise: the rail is quiet. Nothing comes running.
+	if rested:
+		gave_rest.emit()
 	fired.emit(target)
 
 
@@ -292,6 +358,10 @@ func collect(p: Pickup) -> void:
 			has_pistol = true
 		&"tears_round":
 			tears_rounds += 1
+		&"revolver":
+			has_revolver = true
+			tears_rounds += 24
+			weapon = &"revolver"
 		_:
 			if throwable_scenes.has(p.item):
 				if throwables.size() >= max_throwables:

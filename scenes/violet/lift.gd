@@ -5,8 +5,10 @@ extends Node3D
 ## it; the landing doors for each are built in _ready (in the shaft wall at
 ## z = landing_z).
 ##
-## The panel (a Relay on the cab wall) sends the cab from the lowest stop to
-## the highest and from anywhere else back down. A level can make the cab
+## The panel (a Relay on the cab wall, action "use") sends the cab from the
+## lowest stop to the highest and from anywhere else back down. A level can
+## add a button per floor instead: a Relay whose action is the stop's label.
+## The doors won't close while something stands in the cab. A level can make the cab
 ## stop on the way (`interrupt`), cut its power, and open or close the doors.
 ##
 ## The cab and doors are on layer 7 (platforms): the subject stands on them,
@@ -20,6 +22,7 @@ signal snagged ## The subject's cable caught: the cab went back to the floor it 
 @export var stops: PackedFloat32Array = [0.0, 10.0]
 @export var labels: PackedStringArray = ["L", "2"]
 @export var floors: PackedInt32Array = [1, 2] ## For the indicator between stops.
+@export var start_stop := 0
 @export var speed := 6.0
 @export var door_seconds := 0.9
 @export var landing_z := 1.35
@@ -67,22 +70,42 @@ func _ready() -> void:
 		body.add_child(shape)
 		add_child(body)
 		_landing_shapes.append(shape)
+	current = start_stop
 	_y = stops[current]
 	cab.position.y = _y - 0.1
 	_set_doors_now(true)
 
 
-func prompt_for(_action: StringName) -> String:
+func prompt_for(action: StringName) -> String:
 	if not powered:
 		return "THE PANEL IS DEAD"
 	if busy:
 		return ""
-	return "PRESS " + labels[_panel_target()]
+	var i := _button_target(action)
+	if i == current:
+		return "FLOOR " + labels[i]
+	if occupied():
+		return "SOMETHING IS STANDING IN THE LIFT"
+	return "PRESS " + labels[i]
 
 
-func use(_action: StringName, _p: Player) -> void:
-	if powered and not busy:
-		go_to(_panel_target())
+func use(action: StringName, _p: Player) -> void:
+	if powered and not busy and not occupied():
+		go_to(_button_target(action))
+
+
+func _button_target(action: StringName) -> int:
+	var i := labels.find(String(action))
+	return i if i >= 0 else _panel_target()
+
+
+## Is an Unclean standing (not knocked down) in the cab?
+func occupied() -> bool:
+	for c in get_tree().get_nodes_in_group(&"crowd"):
+		for i in c.count:
+			if not c.is_down(i) and contains(c.position_of(i)):
+				return true
+	return false
 
 
 func _panel_target() -> int:
@@ -212,7 +235,7 @@ func _floor_text() -> String:
 	if _y > stops[stops.size() - 1]:
 		f = floors[floors.size() - 1]
 	var n := roundi(f)
-	var s := "L" if n <= 1 else str(n)
+	var s := "L" if n <= 1 and labels.has("L") else str(n)
 	if moving:
 		s = ("▲ " if target >= 0 and stops[target] > _y else "▼ ") + s
 	return s

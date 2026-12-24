@@ -16,6 +16,7 @@ const ACTIONS := {
 	"interact": [KEY_E],
 	"pause": [KEY_ESCAPE],
 	"debug_tug": [KEY_T],
+	"switch_weapon": [KEY_Q],
 }
 
 const MOUSE_ACTIONS := {

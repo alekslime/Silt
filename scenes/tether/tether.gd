@@ -37,6 +37,9 @@ enum ReelState { IDLE, CHARGING, BLOCKED, REELING }
 ## When set, Control can't reel the subject in and says why (e.g. up a tower,
 ## where the cable runs down a lift shaft). Driving always blocks the reel.
 @export var reel_lock := ""
+## False in a world without the cable (Yellow): nothing is drawn, nothing
+## holds the subject back, and the only way home is a mirror.
+@export var enabled := true
 
 var player: Player
 var anchor: Node3D
@@ -104,6 +107,11 @@ func tug(strength := 4.0) -> void:
 
 
 func _physics_process(delta: float) -> void:
+	if not enabled:
+		if Input.is_action_just_pressed("reel"):
+			reel_refused.emit("THERE IS NO CABLE HERE — FIND THE MIRROR")
+		_mesh.clear_surfaces()
+		return
 	if points.is_empty():
 		return
 	var a := attach_position()

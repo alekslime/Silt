@@ -103,6 +103,25 @@ func knock_down(seconds: float) -> void:
 	knocked_down.emit()
 
 
+## A Tears round: it sighs, settles and crumbles. Gone for good.
+func rest() -> void:
+	if is_queued_for_deletion():
+		return
+	knock_down(9999.0)
+	set_physics_process(false)
+	var sigh := AudioStreamPlayer3D.new()
+	sigh.stream = preload("res://assets/audio/sigh.wav")
+	add_child(sigh)
+	sigh.play()
+	var tw := create_tween()
+	tw.tween_interval(0.8)
+	tw.tween_property(model, "scale", Vector3(1.3, 0.02, 1.3), 1.6)
+	tw.tween_callback(func():
+		if director:
+			director.watchers.erase(self)
+		queue_free())
+
+
 ## Shoved away (the knife): pushed `distance` metres along `dir`, then down.
 func shove(dir: Vector3, distance: float, seconds: float) -> void:
 	dir.y = 0.0

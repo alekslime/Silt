@@ -8,6 +8,8 @@
 [ext_resource type="AudioStream" path="res://assets/audio/dry_click.wav" id="6_dry"]
 [ext_resource type="AudioStream" path="res://assets/audio/slash.wav" id="7_slash"]
 [ext_resource type="AudioStream" path="res://assets/audio/pickup.wav" id="8_pickup"]
+[ext_resource type="PackedScene" path="res://assets/models/revolver.glb" id="9_revolver"]
+[ext_resource type="AudioStream" path="res://assets/audio/rail_shot.wav" id="10_rail"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.35
@@ -44,6 +46,13 @@ omni_range = 9.0
 
 [node name="ViewKnife" parent="Head/Camera3D/Equipment" instance=ExtResource("4_knife")]
 transform = Transform3D(0.9, 0, -0.44, 0, 1, 0, 0.44, 0, 0.9, -0.2, -0.2, -0.32)
+
+[node name="ViewRevolver" parent="Head/Camera3D/Equipment" instance=ExtResource("9_revolver")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15, -0.16, -0.36)
+visible = false
+
+[node name="RailShot" type="AudioStreamPlayer" parent="Head/Camera3D/Equipment"]
+stream = ExtResource("10_rail")
 
 [node name="Gunshot" type="AudioStreamPlayer" parent="Head/Camera3D/Equipment"]
 stream = ExtResource("5_shot")
