@@ -12,7 +12,7 @@ Open the folder in Godot 4.7 and press F5, or:
 godot --path .
 ```
 
-The game opens on test selection (press 1 or 2): the Blue world (`scenes/blue/blue_world.tscn`) or the Amber world (`scenes/amber/amber_world.tscn`). The gray-box test room (`scenes/levels/test_room.tscn`) is still there for trying the systems out.
+The game opens on test selection (press 1, 2 or 3): the Blue world (`scenes/blue/blue_world.tscn`), the Green world (`scenes/green/green_world.tscn`) or the Amber world (`scenes/amber/amber_world.tscn`). The gray-box test room (`scenes/levels/test_room.tscn`) is still there for trying the systems out.
 
 | Key | Action |
 |---|---|
@@ -21,6 +21,7 @@ The game opens on test selection (press 1 or 2): the Blue world (`scenes/blue/bl
 | F | Wrist light on/off (battery drains) |
 | Left mouse | Fire the pistol (24 rounds, no refills) |
 | Right mouse | Throw a bottle or can |
+| Left mouse (reading) | Turn the page |
 | E | Take, read or open what's under the crosshair, step into or out of a locker, grab the cable at the bottom of a shaft; mash it to cut free when held (needs the knife) |
 | S / Shift+S / W (in a shaft) | Lower / lower fast (costs breath) / climb |
 | R (hold, standing still) | Reel back to the mirror, up shafts too. Moving cancels it |
@@ -40,19 +41,20 @@ scenes/ui/       head-camera HUD and wrist gauge
 scenes/props/    doors (Watchers open unlocked ones)
 scenes/shaft/    shaft volumes: hang on the cable, lower and climb
 scenes/blue/     the Blue world: story script, the figure, the crawler, the clipping
+scenes/green/    the Green world: story script, the scarecrow, the photograph and the diary
 scenes/amber/    the Amber world: story script, storms, the Unburied (giant.gd)
 scenes/menu/     test selection
 scenes/levels/   level base class wiring, test room
 scripts/levels/  Level base class
-scripts/fx/      small effects (flickering lamp)
+scripts/fx/      small effects (flickering lamp, spinner, scatter for fields)
 shaders/         ps1_world (vertex snap + procedural pixel texture), ps1_post (dither, colour depth, vignette, grain)
 materials/       gray-box materials using ps1_world
 scripts/core/    input map (registered in code), screenshot helper
 assets/models/   exported models (.glb)
 assets/audio/    sound effects (.wav)
 assets/source/   Blender sources (ignored by Godot)
-tools/blender/   scripts that build models (make_watcher.py, make_props.py, make_blue_world.py, make_amber_world.py)
-tools/levels/    level generators (gen_blue_world.py, gen_amber_world.py; tscn.py writes the files)
+tools/blender/   scripts that build models (make_watcher.py, make_props.py, make_blue_world.py, make_green_world.py, make_amber_world.py)
+tools/levels/    level generators (gen_blue_world.py, gen_green_world.py, gen_amber_world.py; tscn.py writes the files)
 tools/audio/     script that synthesizes the sound effects
 tests/           automated tests, screenshot poses
 docs/            design document
@@ -67,6 +69,14 @@ After the Blue test log. You come through the mirror onto a dark blue plain unde
 Six doors line the tunnel on alternating sides; the fifth is locked. Room 3 holds a cot, cereal boxes, empty water bottles, a newspaper clipping and the field knife. Taking the knife is the turn: the crowd starts to build behind you, up to 37, something on the other side pulls at the cable, and far out on the plain a huge shape groans. Hold R to be reeled back: the cable drags you along the tunnel, hoists you up the shaft and pulls you over the plain to the mirror, where the test log is read back. Being Lost restarts the test.
 
 To change the layout, edit `tools/levels/gen_blue_world.py` and run it; it rewrites `scenes/blue/blue_world.tscn`.
+
+## The Green world
+
+After the Green test log. A 1950s farm at dusk: a dirt road between cornfields to a farmhouse, a barn, a windmill and a rusting truck. Two Crawlers circle far out. A few figures stand still in the fields, a scarecrow has always turned a little more toward you when you look back, and the figure stands at the top of the barn's ladder. On the mantel, a family photograph: the grandfather wears the disc.
+
+The farmer's diary is in the storm shelter behind the house. Reading it is the turn: the crickets stop, and three hundred Unclean come out of the corn and stand around the house while you are below. They wait while you are in the house or the shelter. Out in the open they come, only while unwatched, and you hear their feet in the grass when you look away. A shot knocks one down; the knife throws back the ones that take hold. Get back to the mirror.
+
+The crowd (`scenes/unclean/crowd.gd`) is one node for hundreds of figures: a MultiMesh and a bare physics body each. The director counts them toward a gathering like Watchers.
 
 ## The Amber world
 
@@ -98,6 +108,7 @@ Models and sound effects are built by scripts so they can be regenerated:
 blender --background --python tools/blender/make_watcher.py -- assets/models/watcher.glb assets/source/watcher.blend
 blender --background --python tools/blender/make_props.py -- assets/models assets/source
 blender --background --python tools/blender/make_blue_world.py -- assets/models assets/source
+blender --background --python tools/blender/make_green_world.py -- assets/models assets/source
 blender --background --python tools/blender/make_amber_world.py -- assets/models assets/source
 python tools/audio/make_sfx.py assets/audio
 ```
@@ -110,6 +121,7 @@ godot --headless --path . --fixed-fps 60 res://tests/watcher_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/equipment_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/stealth_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/blue_test.tscn
+godot --headless --path . --fixed-fps 60 res://tests/green_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/amber_test.tscn
 ```
 
@@ -120,7 +132,7 @@ godot --path . --fixed-fps 60 res://tests/screenshot_pose.tscn -- --screenshot=/
 godot --path . --fixed-fps 60 res://tests/blue_shot.tscn -- --shot=tunnel --screenshot=/path/shot.png --frames=260
 ```
 
-`blue_shot` takes `--shot=plain|back|hole|shaft|tunnel|room3|figure`; `amber_shot` takes `--shot=start|close|under|hand|steeple|storm|back`.
+`blue_shot` takes `--shot=plain|back|hole|shaft|tunnel|room3|figure`; `green_shot` takes `--shot=road|farm|house|shelter|barn|scarecrow|crowd|crowdback`; `amber_shot` takes `--shot=start|close|under|hand|steeple|storm|back`.
 
 ## License
 
