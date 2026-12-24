@@ -518,6 +518,81 @@ def seal_boom():
     return [math.tanh(1.5 * s) for s in mix([3 * x for x in strike], ring)]
 
 
+def radio_squelch():
+    """A handheld radio keying up: a click and a burst of hiss."""
+    n = int(RATE * 0.28)
+    click = [s * e for s, e in zip(noise(n), env(n, 0.0003, 0.004))]
+    hiss = [s * 0.45 * (1 if i < RATE * 0.2 else math.exp(-(i - RATE * 0.2) / (RATE * 0.02)))
+            for i, s in enumerate(lowpass(noise(n), 4500))]
+    tone = [0.15 * math.sin(TWO_PI_F(i / RATE, 1150.0)) * (1 if i < RATE * 0.05 else 0) for i in range(n)]
+    return mix(click, hiss, tone)
+
+
+def radio_static():
+    """4 s loop: an open radio channel, hiss with a slow wobble and crackles."""
+    n = int(RATE * 4)
+    hiss = lowpass(noise(n), 3500)
+    out = [0.25 * h * (0.75 + 0.25 * math.sin(TWO_PI_F(i / RATE, 0.5))) for i, h in enumerate(hiss)]
+    for _ in range(30):
+        i0 = rng.randrange(0, n - 200)
+        for i in range(rng.randrange(20, 160)):
+            out[i0 + i] += rng.uniform(-0.5, 0.5)
+    fade = int(RATE * 0.2)
+    for i in range(fade):
+        w = i / fade
+        out[i] = out[i] * w + out[n - fade + i] * (1 - w)
+    return out[:n - fade]
+
+
+def generator_loop():
+    """4 s loop: a diesel generator for the floodlights, thudding and rattling."""
+    n = int(RATE * 4)
+    out = []
+    rattle = lowpass(noise(n), 1500)
+    for i in range(n):
+        t = i / RATE
+        pulse = max(0.0, math.sin(TWO_PI_F(t, 25.0))) ** 4
+        out.append(0.5 * pulse + 0.15 * math.sin(TWO_PI_F(t, 50.0)) + 0.12 * rattle[i] * pulse)
+    return [math.tanh(1.5 * (o - 0.1)) for o in out]
+
+
+def winch_loop():
+    """3 s loop: an electric winch paying out or hauling in: motor whine, gears, drum."""
+    n = int(RATE * 3)
+    out = []
+    grit = lowpass(noise(n), 2000)
+    for i in range(n):
+        t = i / RATE
+        out.append(0.18 * math.sin(TWO_PI_F(t, 310.0)) + 0.1 * math.sin(TWO_PI_F(t, 620.0))
+                   + 0.2 * math.sin(TWO_PI_F(t, 46.0)) * (0.6 + 0.4 * math.sin(TWO_PI_F(t, 4.0)))
+                   + 0.15 * grit[i])
+    return [math.tanh(1.3 * o) for o in out]
+
+
+def harness_clip():
+    """A carabiner snapping shut on a harness."""
+    n = int(RATE * 0.35)
+    a = [s * e for s, e in zip(noise(n), env(n, 0.0002, 0.006))]
+    ring = [0.4 * math.sin(TWO_PI_F(i / RATE, 2900.0)) * math.exp(-i / (RATE * 0.05)) for i in range(n)]
+    b = [0.0] * int(RATE * 0.06) + [s * e * 0.6 for s, e in zip(noise(n), env(n, 0.0002, 0.008))]
+    return mix(a, ring, b[:n])
+
+
+def rope_creak():
+    """A taut rope creaking under weight."""
+    n = int(RATE * 0.9)
+    out = []
+    ph = 0.0
+    for i in range(n):
+        t = i / RATE
+        f = 140.0 + 60.0 * math.sin(math.pi * t / 0.9)
+        ph += 2.0 * math.pi * f / RATE
+        e = math.sin(math.pi * t / 0.9) ** 2
+        buzz = 1.0 if math.sin(ph) > 0.6 else -0.3
+        out.append(0.35 * buzz * e)
+    return lowpass(out, 1800)
+
+
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "."
     os.makedirs(out, exist_ok=True)
@@ -535,5 +610,8 @@ if __name__ == "__main__":
                      ("city_wind", city_wind), ("sigh", sigh), ("rail_shot", rail_shot),
                      ("safe_open", safe_open), ("office_hum", office_hum),
                      ("pillar_grind", pillar_grind), ("gate_drone", gate_drone),
-                     ("terminal_beep", terminal_beep), ("seal_boom", seal_boom)]:
+                     ("terminal_beep", terminal_beep), ("seal_boom", seal_boom),
+                     ("radio_squelch", radio_squelch), ("radio_static", radio_static),
+                     ("generator_loop", generator_loop), ("winch_loop", winch_loop),
+                     ("harness_clip", harness_clip), ("rope_creak", rope_creak)]:
         write(os.path.join(out, f"{name}.wav"), fn())
