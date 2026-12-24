@@ -58,7 +58,7 @@ scripts/core/    input map (registered in code), screenshot helper
 assets/models/   exported models (.glb)
 assets/audio/    sound effects (.wav)
 assets/source/   Blender sources (ignored by Godot)
-tools/blender/   scripts that build models (make_watcher.py, make_props.py, make_blue_world.py, make_green_world.py, make_violet_world.py, make_yellow_world.py, make_red_world.py, make_amber_world.py)
+tools/blender/   scripts that build models (make_unclean.py, make_props.py, make_blue_world.py, make_green_world.py, make_violet_world.py, make_yellow_world.py, make_red_world.py, make_amber_world.py)
 tools/levels/    level generators (gen_blue_world.py, gen_green_world.py, gen_violet_world.py, gen_yellow_world.py, gen_red_world.py, gen_amber_world.py; tscn.py writes the files)
 tools/audio/     script that synthesizes the sound effects
 tests/           automated tests, screenshot poses
@@ -139,10 +139,10 @@ Lockers hide you. Inside, the light is off and you see out through the vents. Th
 
 ## Models and sounds
 
-Models and sound effects are built by scripts so they can be regenerated:
+Models and sound effects are built by scripts so they can be regenerated. The Unclean (`watcher.glb`, used by Watchers, crowds, the figure and the agent) is made from a Mixamo mannequin (Ch36, downloaded from mixamo.com, not kept in the repository): the script poses it standing with its arms down, bakes the pose, cuts it to about 1,100 triangles and turns it to face Godot's forward.
 
 ```sh
-blender --background --python tools/blender/make_watcher.py -- assets/models/watcher.glb assets/source/watcher.blend
+blender --background --python tools/blender/make_unclean.py -- /path/to/Ch36_nonPBR.fbx assets/models/watcher.glb assets/source/watcher.blend
 blender --background --python tools/blender/make_props.py -- assets/models assets/source
 blender --background --python tools/blender/make_blue_world.py -- assets/models assets/source
 blender --background --python tools/blender/make_green_world.py -- assets/models assets/source
@@ -180,3 +180,5 @@ godot --path . --fixed-fps 60 res://tests/blue_shot.tscn -- --shot=tunnel --scre
 ## License
 
 SCP-093 and its test logs (scp-wiki.wikidot.com/scp-093, author unknown, rewritten by NekoChris) are licensed CC BY-SA 3.0. Writing and art derived from them in this project are shared under CC BY-SA 3.0 as well.
+
+The Unclean model is built from a Mixamo character (Adobe), used under Mixamo's royalty-free terms; it is not covered by the CC BY-SA licence above.
