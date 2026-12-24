@@ -1,0 +1,15 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/radio/radio.gd" id="1_radio"]
+[ext_resource type="AudioStream" path="res://assets/audio/radio_squelch.wav" id="2_squelch"]
+[ext_resource type="AudioStream" path="res://assets/audio/radio_static.wav" id="3_static"]
+
+[node name="Radio" type="Node"]
+script = ExtResource("1_radio")
+
+[node name="Squelch" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("2_squelch")
+volume_db = -6.0
+
+[node name="Static" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("3_static")

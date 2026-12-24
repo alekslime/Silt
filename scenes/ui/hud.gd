@@ -28,6 +28,7 @@ const PAGE_CHARS := 620
 var _debrief: ColorRect
 var _debrief_text: Label
 var _font: Font
+var _subtitle: Label
 var _elapsed := 0.0
 var _prompt_timer := 0.0
 
@@ -64,6 +65,11 @@ func _ready() -> void:
 	_prompt = _label(root, font, 20, Color(0.95, 0.95, 0.95))
 	_prompt.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_place(_prompt, Vector2(0.5, 1), Vector2(-450, -250), Vector2(900, 40))
+
+	_subtitle = _label(root, font, 21, Color(0.95, 0.9, 0.72))
+	_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	_place(_subtitle, Vector2(0.5, 1), Vector2(-430, -150), Vector2(860, 90))
 
 	_vents = ColorRect.new()
 	_vents.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -212,6 +218,11 @@ static func _place(c: Control, anchor: Vector2, offset: Vector2, box: Vector2) -
 	c.offset_bottom = offset.y + box.y
 
 
+## Radio speech at the bottom of the screen ("DEZ: ..."); "" clears it.
+func show_subtitle(text: String) -> void:
+	_subtitle.text = text
+
+
 func show_prompt(text: String, seconds := 2.0) -> void:
 	_prompt.text = text
 	_prompt_timer = seconds
@@ -290,7 +301,7 @@ func _live_prompt() -> String:
 		if what != "":
 			return "E — " + what
 	if player and player.can_climb():
-		return "E — CLIMB THE CABLE"
+		return "E — TAKE THE ROPE AND CLIMB"
 	return ""
 
 
