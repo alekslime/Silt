@@ -261,13 +261,19 @@ func _set_reel_state(s: ReelState) -> void:
 		reel_charge = 0.0
 
 
+var _refused_hold := false
+
+
 func _update_reel(delta: float, a: Vector3) -> void:
 	var holding := Input.is_action_pressed("reel") and not player.is_hidden()
 	var lock := "CAN'T REEL IN A MOVING VEHICLE — GET OUT FIRST" if player.vehicle else reel_lock
 	if holding and lock != "":
-		if Input.is_action_just_pressed("reel"):
+		if not _refused_hold: # Once per press of R.
+			_refused_hold = true
 			reel_refused.emit(lock)
 		holding = false
+	if not Input.is_action_pressed("reel"):
+		_refused_hold = false
 	var moving := player.wants_to_move()
 
 	if reel_state == ReelState.REELING:

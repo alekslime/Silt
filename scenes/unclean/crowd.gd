@@ -30,6 +30,9 @@ extends Node3D
 @export var waiting := false
 @export var wait_center := Vector3.ZERO
 @export var wait_radius := 16.0
+## While set, dormant figures face this point instead of the subject (the
+## rings in the Red world face the pillar). Vector3.INF for none.
+@export var face_point := Vector3.INF
 
 var player: Player
 var count := 0
@@ -43,6 +46,7 @@ var _active := PackedByteArray()
 var _los := PackedByteArray()
 var _bodies: Array[RID] = []
 var _rest := PackedFloat32Array() ## Seconds since given rest; -1 for none.
+var _pending := PackedFloat32Array() ## Seconds until given rest (a ripple); -1 for none.
 var rested := 0 ## Given rest (Tears) so far.
 var _sighs: Array[AudioStreamPlayer3D] = []
 var _shape: RID
@@ -103,12 +107,16 @@ func add_figure(pos: Vector3, active := false, hold := -1.0) -> int:
 		# A quarter come to arm's length; the rest stand off and watch.
 		hold = randf_range(0.9, 1.5) if randf() < 0.25 else randf_range(2.5, 7.0)
 	_pos.append(pos)
-	_yaw.append(randf() * TAU)
+	var yaw := randf() * TAU
+	if face_point != Vector3.INF:
+		yaw = atan2(-(face_point.x - pos.x), -(face_point.z - pos.z))
+	_yaw.append(yaw)
 	_hold.append(hold)
 	_down.append(0.0)
 	_active.append(1 if active else 0)
 	_los.append(0)
 	_rest.append(-1.0)
+	_pending.append(-1.0)
 	var body := PhysicsServer3D.body_create()
 	PhysicsServer3D.body_set_mode(body, PhysicsServer3D.BODY_MODE_STATIC)
 	PhysicsServer3D.body_add_shape(body, _shape, Transform3D(Basis(), Vector3(0, 0.9, 0)))
@@ -161,6 +169,7 @@ func clear() -> void:
 	_active.clear()
 	_los.clear()
 	_rest.clear()
+	_pending.clear()
 	if _mm:
 		_mm.visible_instance_count = 0
 
@@ -229,6 +238,14 @@ func give_rest(i: int) -> void:
 	s.play()
 
 
+## Every figure is given rest, one after another outward from `origin` at
+## `speed` metres a second: a whole ring letting go at once.
+func rest_ripple(origin: Vector3, speed := 12.0) -> void:
+	for i in count:
+		if _rest[i] < 0.0 and _pending[i] < 0.0:
+			_pending[i] = _flat(origin, _pos[i]) / speed
+
+
 func is_resting(i: int) -> bool:
 	return _rest[i] >= 0.0
 
@@ -267,6 +284,10 @@ func _physics_process(delta: float) -> void:
 	var near_moving := 0
 	var i_r := count - 1
 	while i_r >= 0: # Those given rest crumble, then go.
+		if _pending[i_r] >= 0.0:
+			_pending[i_r] -= delta
+			if _pending[i_r] < 0.0:
+				give_rest(i_r)
 		if _rest[i_r] >= 0.0:
 			_rest[i_r] += delta
 			if _rest[i_r] > 2.4:
@@ -291,6 +312,9 @@ func _physics_process(delta: float) -> void:
 		var to := target - _pos[i]
 		to.y = 0.0
 		_yaw[i] = atan2(-to.x, -to.z) # The model faces -Z: turn it to the subject.
+		if face_point != Vector3.INF and _active[i] == 0:
+			var tf := face_point - _pos[i]
+			_yaw[i] = atan2(-tf.x, -tf.z)
 		var stop := _hold[i]
 		if waiting:
 			to = wait_center - _pos[i]
@@ -397,6 +421,7 @@ func _remove(i: int) -> void:
 		_active[i] = _active[last]
 		_los[i] = _los[last]
 		_rest[i] = _rest[last]
+		_pending[i] = _pending[last]
 		_bodies[i] = _bodies[last]
 	_pos.resize(last)
 	_yaw.resize(last)
@@ -405,6 +430,7 @@ func _remove(i: int) -> void:
 	_active.resize(last)
 	_los.resize(last)
 	_rest.resize(last)
+	_pending.resize(last)
 	_bodies.resize(last)
 	count = last
 	_mm.visible_instance_count = count

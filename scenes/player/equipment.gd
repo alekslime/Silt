@@ -35,6 +35,7 @@ signal page_turned
 signal door_locked
 signal gave_rest
 signal switched(weapon: StringName)
+signal tears_refused(target: Node)
 
 @export_group("Pistol")
 @export var has_pistol := true
@@ -211,6 +212,15 @@ func _fire_tears() -> void:
 		snd_dry.play()
 		dry_fired.emit()
 		return
+	var cam := player.camera
+	var from := cam.global_position
+	var q := PhysicsRayQueryParameters3D.create(from, from - cam.global_basis.z * shot_range, 1 | 4)
+	q.exclude = [player.get_rid()]
+	var hit := player.get_world_3d().direct_space_state.intersect_ray(q)
+	if not hit.is_empty() and hit.collider and hit.collider.has_method(&"accepts_tears") and not hit.collider.accepts_tears():
+		snd_dry.play() # Not yet: the round won't leave the cylinder.
+		tears_refused.emit(hit.collider)
+		return
 	tears_rounds -= 1
 	snd_rail.play()
 	var kicked := _revolver_rest
@@ -219,14 +229,13 @@ func _fire_tears() -> void:
 	var tw := create_tween()
 	tw.tween_property(view_revolver, "transform", kicked, 0.03)
 	tw.tween_property(view_revolver, "transform", _revolver_rest, 0.3)
-	var cam := player.camera
-	var from := cam.global_position
-	var q := PhysicsRayQueryParameters3D.create(from, from - cam.global_basis.z * shot_range, 1 | 4)
-	q.exclude = [player.get_rid()]
-	var hit := player.get_world_3d().direct_space_state.intersect_ray(q)
 	var target: Node3D = null
 	var rested := false
-	if not hit.is_empty() and hit.collider is Watcher:
+	if not hit.is_empty() and hit.collider and hit.collider.has_method(&"take_tears"):
+		target = hit.collider
+		target.take_tears()
+		rested = true
+	elif not hit.is_empty() and hit.collider is Watcher:
 		target = hit.collider
 		(target as Watcher).rest()
 		rested = true
