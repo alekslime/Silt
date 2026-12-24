@@ -1,0 +1,34 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/pickups/document.gd" id="1_doc"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_board"]
+size = Vector3(1.3, 0.95, 0.12)
+
+[node name="TeamBoard" type="StaticBody3D"]
+collision_layer = 16
+collision_mask = 0
+script = ExtResource("1_doc")
+title = "THE TEAM"
+text = "HALLOWAY SINKHOLE — SURVEY TEAM
+Pinned up by Dez. Photos from the morning they went down.
+
+ANA KESSLER — lead, rope access. (Your sister. She's grinning. She always grins in photos.)
+OWEN MARSH — rigger
+PRIYA RAMAN — geologist
+TOMASZ WILK — surveyor
+JUNE OKAFOR — medic
+BEN CASTILLO — cameras
+
+DAY 1. Down to 96 m. Old mine level. \"Dry, cold, solid. Lovely.\"
+DAY 2. 180 m. Priya: the workings go on further than any map of Halloway.
+DAY 3, 03:50. Ana: \"There's people down here.\" Asked her to repeat. She didn't.
+DAY 3, 04:12. Line went slack. Hauled it in. 212 m of rope. Cut clean.
+
+Map, in Dez's handwriting, along the bottom:
+THEY FILLED THIS HOLE IN 1986. THEY SAID THEY FILLED IT."
+display_name = "THE TEAM BOARD"
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.45, 0)
+shape = SubResource("BoxShape3D_board")

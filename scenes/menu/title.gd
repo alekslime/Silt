@@ -6,7 +6,7 @@ extends Control
 
 const TEST_WORLDS := "res://scenes/menu/test_select.tscn"
 const DESCENTS := [
-	{"name": "THE THROAT", "depth": "0–100 m", "scene": ""},
+	{"name": "THE THROAT", "depth": "0–100 m", "scene": "res://scenes/throat/throat.tscn"},
 	{"name": "THE GALLERIES", "depth": "100–200 m", "scene": ""},
 	{"name": "THE TOWN BELOW", "depth": "200–280 m", "scene": ""},
 	{"name": "THE BOTTOM", "depth": "no rope", "scene": ""},
