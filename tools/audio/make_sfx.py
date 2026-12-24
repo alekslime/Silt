@@ -288,6 +288,55 @@ def sand_wind():
     return loop
 
 
+def crickets():
+    """8 s loop of evening crickets: a few insects chirping out of step."""
+    n = int(RATE * 8)
+    out = [0.0] * n
+    for k in range(7):
+        f = rng.uniform(3800, 5200)
+        rate = rng.uniform(1.4, 2.6)  # chirps per second
+        phase = rng.uniform(0, 1)
+        amp = rng.uniform(0.05, 0.12)
+        for i in range(n):
+            t = i / RATE
+            c = (t * rate + phase) % 1.0
+            if c < 0.18:  # a chirp: a few fast pulses
+                pulse = 0.5 + 0.5 * math.sin(2 * math.pi * 45 * t)
+                out[i] += math.sin(2 * math.pi * f * t) * pulse * amp * math.sin(math.pi * c / 0.18)
+    bed = [x * 0.15 for x in lowpass(noise(n), 300)]
+    return mix(out, bed)
+
+
+def windmill_creak():
+    """6 s loop: a dry metal creak twice a turn, wind in the blades."""
+    n = int(RATE * 6)
+    out = [0.0] * n
+    for start_s in (0.4, 3.4):
+        start = int(start_s * RATE)
+        dur = int(0.9 * RATE)
+        for i in range(dur):
+            t = i / RATE
+            f = 520 + 140 * math.sin(2 * math.pi * 1.3 * t) + 60 * math.sin(2 * math.pi * 17 * t)
+            a = math.sin(math.pi * i / dur) * 0.22
+            out[start + i] += (math.sin(2 * math.pi * f * t) + 0.4 * math.sin(2 * math.pi * f * 2.7 * t)) * a
+    air = [x * 0.5 for x in lowpass(noise(n), 500)]
+    return [math.tanh(1.3 * s) for s in mix(out, air)]
+
+
+def crowd_shuffle():
+    """6 s loop: many feet moving through dry grass at once."""
+    n = int(RATE * 6)
+    out = [0.0] * n
+    for k in range(260):
+        start = rng.randrange(0, n - int(0.25 * RATE))
+        dur = int(rng.uniform(0.06, 0.2) * RATE)
+        amp = rng.uniform(0.05, 0.16)
+        for i in range(dur):
+            out[start + i] += rng.uniform(-1, 1) * amp * math.sin(math.pi * i / dur)
+    soft = lowpass(out, 2200)
+    return [math.tanh(2.0 * s) for s in soft]
+
+
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "."
     os.makedirs(out, exist_ok=True)
@@ -297,5 +346,7 @@ if __name__ == "__main__":
                      ("screech", screech), ("wind_loop", wind_loop), ("hum_loop", hum_loop),
                      ("door_open", door_open), ("door_locked", door_locked), ("groan", groan),
                      ("giant_breath", giant_breath), ("giant_rumble", giant_rumble),
-                     ("giant_slam", giant_slam), ("sand_wind", sand_wind)]:
+                     ("giant_slam", giant_slam), ("sand_wind", sand_wind),
+                     ("crickets", crickets), ("windmill_creak", windmill_creak),
+                     ("crowd_shuffle", crowd_shuffle)]:
         write(os.path.join(out, f"{name}.wav"), fn())
