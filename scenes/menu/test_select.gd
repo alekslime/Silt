@@ -1,6 +1,6 @@
 extends Control
-## Test selection: which mirror world the next subject is sent to.
-## 1 / 2 or click to choose.
+## Debug: the test worlds from the old SCP-093 build, kept playable until
+## the Tether descents replace them. 1–6 or click to choose; Esc for the title.
 
 const TESTS := [
 	{"key": KEY_1, "name": "BLUE", "note": "Test log 093-Blue", "scene": "res://scenes/blue/blue_world.tscn"},
@@ -23,8 +23,8 @@ func _ready() -> void:
 	box.custom_minimum_size = Vector2(600, 320)
 	box.add_theme_constant_override("separation", 18)
 	add_child(box)
-	_line(box, "SCP-093 — RED SEA OBJECT", 30, Color(0.85, 0.2, 0.15))
-	_line(box, "SELECT TEST", 20, Color(0.7, 0.7, 0.7))
+	_line(box, "TEST WORLDS", 30, Color(0.85, 0.2, 0.15))
+	_line(box, "From the old SCP-093 build. Debug only.", 20, Color(0.7, 0.7, 0.7))
 	for i in TESTS.size():
 		var t: Dictionary = TESTS[i]
 		var b := Button.new()
@@ -34,7 +34,7 @@ func _ready() -> void:
 		b.add_theme_font_size_override("font_size", 22)
 		b.pressed.connect(_go.bind(t.scene))
 		box.add_child(b)
-	_line(box, "Esc in a test releases the mouse.", 15, Color(0.45, 0.45, 0.45))
+	_line(box, "Esc in a test releases the mouse · Esc here returns to the title.", 15, Color(0.45, 0.45, 0.45))
 
 
 func _line(parent: Control, text: String, size: int, color: Color) -> void:
@@ -46,6 +46,9 @@ func _line(parent: Control, text: String, size: int, color: Color) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if event.is_action_pressed("ui_cancel"):
+		get_tree().change_scene_to_file("res://scenes/menu/title.tscn")
+		return
 	if event is InputEventKey and event.pressed:
 		for t in TESTS:
 			if event.keycode == t.key:

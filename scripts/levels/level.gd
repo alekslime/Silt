@@ -8,7 +8,7 @@ extends Node
 
 @export var view_distance := 150.0 ## Camera far plane, metres.
 @export var bake_navigation := true ## Off for levels without Watchers.
-@export var intro_prompt := "WASD move · SHIFT sprint · F light · hold R to reel in"
+@export var intro_prompt := "WASD move · SHIFT sprint · F light · hold R and keep still to be hauled up"
 
 signal ready_to_play ## Navmesh baked and the crowd placed.
 
@@ -31,9 +31,9 @@ func _ready() -> void:
 	hud.tether = tether
 	tether.returned.connect(_on_returned)
 	tether.reel_stopped.connect(_on_reel_stopped)
-	tether.limit_reached.connect(func(): hud.show_prompt("END OF CABLE", 2.0))
+	tether.limit_reached.connect(func(): hud.show_prompt("END OF THE ROPE", 2.0))
 	tether.reel_refused.connect(func(reason): hud.show_prompt(reason, 2.5))
-	tether.tugged.connect(func(_s): hud.show_prompt("SOMETHING PULLED THE CABLE", 2.5))
+	tether.tugged.connect(func(_s): hud.show_prompt("SOMETHING PULLED THE ROPE", 2.5))
 	player.battery_depleted.connect(func(): hud.show_prompt("LIGHT BATTERY DEAD", 3.0))
 	director.subject_lost.connect(_on_lost)
 	var eq := player.equipment
@@ -85,16 +85,16 @@ func _process(_delta: float) -> void:
 
 func _on_reel_stopped(reason: StringName) -> void:
 	if reason == &"moved":
-		hud.show_prompt("REEL STOPPED — YOU MOVED", 2.0)
+		hud.show_prompt("HAUL STOPPED — YOU MOVED", 2.0)
 
 
 func _on_returned() -> void:
-	hud.flash_banner("SUBJECT RECOVERED")
+	hud.flash_banner("HAULED UP")
 	_reset_run()
 
 
 func _on_lost() -> void:
-	hud.flash_banner("SUBJECT LOST", Color.BLACK, Color(0.75, 0.1, 0.08))
+	hud.flash_banner("LOST", Color.BLACK, Color(0.75, 0.1, 0.08))
 	_reset_run()
 
 

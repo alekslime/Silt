@@ -266,7 +266,7 @@ var _refused_hold := false
 
 func _update_reel(delta: float, a: Vector3) -> void:
 	var holding := Input.is_action_pressed("reel") and not player.is_hidden()
-	var lock := "CAN'T REEL IN A MOVING VEHICLE — GET OUT FIRST" if player.vehicle else reel_lock
+	var lock := "THE WINCH CAN'T HAUL A MOVING VEHICLE — GET OUT FIRST" if player.vehicle else reel_lock
 	if holding and lock != "":
 		if not _refused_hold: # Once per press of R.
 			_refused_hold = true

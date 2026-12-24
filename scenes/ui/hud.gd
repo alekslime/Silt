@@ -234,14 +234,14 @@ func set_gather(v: float) -> void:
 func _process(delta: float) -> void:
 	_elapsed += delta
 	var blink := fmod(_elapsed, 1.2) < 0.7
-	_rec.text = ("● REC" if blink else "  REC") + "   CH-093 / " + world_name
+	_rec.text = ("● REC" if blink else "  REC") + "   HELMET CAM · " + world_name
 
 	var t := int(_elapsed)
 	_clock.text = "T+%02d:%02d:%02d" % [t / 3600, (t / 60) % 60, t % 60]
 
 	if player and tether:
-		var cable := "CABLE  %6.1f m  %s" % [tether.remaining(), _bar(tether.remaining() / tether.max_length)] \
-				if tether.enabled else "CABLE  NONE"
+		var cable := "ROPE   %6.1f m  %s" % [tether.remaining(), _bar(tether.remaining() / tether.max_length)] \
+				if tether.enabled else "ROPE   NONE"
 		var light := "LIGHT  %5d %%  %s" % [roundi(player.battery * 100.0), _bar(player.battery)]
 		var stam := "BREATH        %s" % _bar(player.stamina / player.stamina_max)
 		var bends := "BENDS  %d" % tether.corner_count()
@@ -301,9 +301,9 @@ func _reel_text() -> String:
 		Tether.ReelState.CHARGING:
 			return "HOLD STILL  " + _bar(tether.reel_charge)
 		Tether.ReelState.BLOCKED:
-			return "STOP MOVING — CONTROL CAN'T REEL A MOVING SUBJECT"
+			return "STOP MOVING — THE WINCH CAN'T HAUL YOU WHILE YOU MOVE"
 		Tether.ReelState.REELING:
-			return "REELING IN…"
+			return "HAULING YOU UP…"
 	return ""
 
 

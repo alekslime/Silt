@@ -127,7 +127,7 @@ func _run() -> void:
 	_check("the tether is off", not tether.enabled)
 	await _tap("reel")
 	_check("R explains there is no cable", refused.size() > 0 and refused[-1].contains("NO CABLE"), str(refused))
-	_check("the HUD says CABLE NONE", hud._gauge.text.contains("CABLE  NONE"), hud._gauge.text.get_slice("\n", 0))
+	_check("the HUD says ROPE NONE", hud._gauge.text.contains("ROPE   NONE"), hud._gauge.text.get_slice("\n", 0))
 	_check("the atrium is full", atrium.count == world.atrium_figures, "%d" % atrium.count)
 	await _aim(world.get_node("%MirrorExit").global_position)
 	_check("the mirror offers the way back", eq.looking_at_prompt() == "LAY THE DISC ON THE MIRROR", eq.looking_at_prompt())
