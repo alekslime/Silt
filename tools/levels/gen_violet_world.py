@@ -7,9 +7,9 @@ Godot coordinates (metres; -Z is ahead from the mirror):
   an avenue (road x -7..7, pavements to +-13) runs between city blocks to
   the X.E.A. tower: footprint x -20..20, z -130..-170, lobby doors at z -130
   lift shaft at (0, -150), doorway toward the mirror; stops at the lobby
-  (y 0), floor 13 (y 40) and floor 74 (y 118). The floors are closer
+  (y 0), floor 13 (y 40) and floor 74 (y 124). The floors are closer
   together than 74 storeys would be, so the ward is within the 300 m cable:
-  about 35 m of it is left when the lift reaches 74.
+  about 29 m of it is left when the lift reaches 74.
   floor 13: a dark office, the breaker on the west wall
   floor 74: the recovery ward, tubes either side of the aisle to the windows
 Hand edits to the .tscn are overwritten.
@@ -23,7 +23,7 @@ from tscn import Scene, tr  # noqa: E402
 
 OUT = os.path.join(os.path.dirname(__file__), "..", "..", "scenes", "violet", "violet_world.tscn")
 SHAFT_Z = -150.0
-F13, F74 = 40.0, 118.0
+F13, F74 = 40.0, 124.0
 rng = random.Random(1974)
 
 s = Scene()

@@ -180,11 +180,32 @@ func _unwrap(a: Vector3) -> void:
 		# now turns the other way around the same axis.
 		var n: Vector3 = _normals[-1]
 		var swung_back := n == Vector3.ZERO or (c - p).cross(a - c).dot(n) < 0.0
+		# Folded back on itself (up a lift shaft and down again): it can't
+		# hold on the corner either.
+		swung_back = swung_back or (c - p).angle_to(a - c) > deg_to_rad(100.0)
 		if swung_back and _ray(p, a).is_empty():
 			points.pop_back()
 			_normals.pop_back()
 		else:
 			return
+
+
+## Pulls the cable taut: drops every corner whose neighbours can see each
+## other, and corners the harness can see past. Used while something carries
+## the subject (a lift), when the cable is drawn after them, not walked.
+func tighten() -> void:
+	var a := attach_position()
+	var i := 1
+	while i < points.size():
+		var nxt: Vector3 = points[i + 1] if i + 1 < points.size() else a
+		var p: Vector3 = points[i - 1]
+		var d := (nxt - p).normalized() * 0.05
+		var up := Vector3(0, 0.04, 0) # Corners hug surfaces; don't graze them.
+		if _ray(p + d + up, nxt - d + up).is_empty():
+			points.remove_at(i)
+			_normals.remove_at(i)
+		else:
+			i += 1
 
 
 ## The cable's length if the subject's feet were at `feet` (same corners).

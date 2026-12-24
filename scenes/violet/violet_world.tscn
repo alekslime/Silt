@@ -87,10 +87,10 @@ size = Vector3(18.4, 33.300, 40.4)
 size = Vector3(3.2, 33.300, 18.5)
 
 [sub_resource type="BoxShape3D" id="mass_w1"]
-size = Vector3(18.4, 73.900, 40.4)
+size = Vector3(18.4, 79.900, 40.4)
 
 [sub_resource type="BoxShape3D" id="mass_ns1"]
-size = Vector3(3.2, 73.900, 18.5)
+size = Vector3(3.2, 79.900, 18.5)
 
 [node name="VioletWorld" type="Node"]
 script = ExtResource("1")
@@ -251,57 +251,57 @@ operation = 2
 use_collision = true
 
 [node name="Slab" type="CSGBox3D" parent="View/SubViewport/World/Floor74"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 117.85, -150)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 123.85, -150)
 size = Vector3(40, 0.3, 40)
 material = ExtResource("6")
 
 [node name="Ceiling" type="CSGBox3D" parent="View/SubViewport/World/Floor74"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 121.65, -150)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 127.65, -150)
 size = Vector3(40, 0.3, 40)
 material = ExtResource("4")
 
 [node name="South" type="CSGBox3D" parent="View/SubViewport/World/Floor74"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 119.75, -130.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 125.75, -130.2)
 size = Vector3(40.4, 3.5, 0.4)
 material = ExtResource("3")
 
 [node name="North" type="CSGBox3D" parent="View/SubViewport/World/Floor74"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 119.75, -169.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 125.75, -169.8)
 size = Vector3(40.4, 3.5, 0.4)
 material = ExtResource("3")
 
 [node name="West" type="CSGBox3D" parent="View/SubViewport/World/Floor74"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.8, 119.75, -150)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.8, 125.75, -150)
 size = Vector3(0.4, 3.5, 40.4)
 material = ExtResource("3")
 
 [node name="East" type="CSGBox3D" parent="View/SubViewport/World/Floor74"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.8, 119.75, -150)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.8, 125.75, -150)
 size = Vector3(0.4, 3.5, 40.4)
 material = ExtResource("3")
 
 [node name="WinS" type="CSGBox3D" parent="View/SubViewport/World/Floor74"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 120, -130.2)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 126, -130.2)
 size = Vector3(36, 2.2, 1)
 operation = 2
 
 [node name="WinN" type="CSGBox3D" parent="View/SubViewport/World/Floor74"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 120, -169.8)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 126, -169.8)
 size = Vector3(36, 2.2, 1)
 operation = 2
 
 [node name="WinW" type="CSGBox3D" parent="View/SubViewport/World/Floor74"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.8, 120, -150)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -19.8, 126, -150)
 size = Vector3(1, 2.2, 36)
 operation = 2
 
 [node name="WinE" type="CSGBox3D" parent="View/SubViewport/World/Floor74"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.8, 120, -150)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 19.8, 126, -150)
 size = Vector3(1, 2.2, 36)
 operation = 2
 
 [node name="Hole" type="CSGBox3D" parent="View/SubViewport/World/Floor74"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 119.7, -150)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 125.7, -150)
 size = Vector3(3.2, 4.4, 3.0)
 operation = 2
 
@@ -332,7 +332,7 @@ operation = 2
 material = ExtResource("3")
 
 [node name="Doorway2" type="CSGBox3D" parent="View/SubViewport/World/Shaft"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 119.2, -148.65)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 125.2, -148.65)
 size = Vector3(1.4, 2.4, 0.6)
 operation = 2
 material = ExtResource("3")
@@ -343,7 +343,7 @@ size = Vector3(1.4, 0.2, 0.4)
 material = ExtResource("4")
 
 [node name="Sill1" type="CSGBox3D" parent="View/SubViewport/World/Shaft"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 117.9, -148.7)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 123.9, -148.7)
 size = Vector3(1.4, 0.2, 0.4)
 material = ExtResource("4")
 
@@ -368,19 +368,19 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 23.05, -139.25)
 shape = SubResource("mass_ns0")
 
 [node name="W1" type="CollisionShape3D" parent="View/SubViewport/World/TowerMass"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.8, 80.75, -150)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10.8, 83.75, -150)
 shape = SubResource("mass_w1")
 
 [node name="E1" type="CollisionShape3D" parent="View/SubViewport/World/TowerMass"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.8, 80.75, -150)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.8, 83.75, -150)
 shape = SubResource("mass_w1")
 
 [node name="N1" type="CollisionShape3D" parent="View/SubViewport/World/TowerMass"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 80.75, -160.75)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 83.75, -160.75)
 shape = SubResource("mass_ns1")
 
 [node name="S1" type="CollisionShape3D" parent="View/SubViewport/World/TowerMass"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 80.75, -139.25)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 83.75, -139.25)
 shape = SubResource("mass_ns1")
 
 [node name="TowerShell" parent="View/SubViewport/World" instance=ExtResource("13")]
@@ -389,7 +389,7 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -150)
 [node name="Lift" parent="View/SubViewport/World" instance=ExtResource("19")]
 unique_name_in_owner = true
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -150)
-stops = PackedFloat32Array(0, 40.0, 118.0)
+stops = PackedFloat32Array(0, 40.0, 124.0)
 labels = PackedStringArray("L", "13", "74")
 floors = PackedInt32Array(1, 13, 74)
 
@@ -678,7 +678,7 @@ capacity = 60
 obstacles = Array[AABB]([AABB(-16.90, 39.0, -135.10, 1.8, 6, 2.2), AABB(-17.00, 39.0, -136.45, 2.0, 6, 0.1), AABB(-16.90, 39.0, -140.10, 1.8, 6, 2.2), AABB(-17.00, 39.0, -141.45, 2.0, 6, 0.1), AABB(-16.90, 39.0, -145.10, 1.8, 6, 2.2), AABB(-17.00, 39.0, -146.45, 2.0, 6, 0.1), AABB(-16.90, 39.0, -157.10, 1.8, 6, 2.2), AABB(-17.00, 39.0, -158.45, 2.0, 6, 0.1), AABB(-16.90, 39.0, -162.10, 1.8, 6, 2.2), AABB(-17.00, 39.0, -163.45, 2.0, 6, 0.1), AABB(-16.90, 39.0, -167.10, 1.8, 6, 2.2), AABB(-12.90, 39.0, -135.10, 1.8, 6, 2.2), AABB(-13.00, 39.0, -136.45, 2.0, 6, 0.1), AABB(-12.90, 39.0, -140.10, 1.8, 6, 2.2), AABB(-13.00, 39.0, -141.45, 2.0, 6, 0.1), AABB(-12.90, 39.0, -145.10, 1.8, 6, 2.2), AABB(-12.90, 39.0, -157.10, 1.8, 6, 2.2), AABB(-13.00, 39.0, -158.45, 2.0, 6, 0.1), AABB(-12.90, 39.0, -162.10, 1.8, 6, 2.2), AABB(-13.00, 39.0, -163.45, 2.0, 6, 0.1), AABB(-12.90, 39.0, -167.10, 1.8, 6, 2.2), AABB(-8.90, 39.0, -135.10, 1.8, 6, 2.2), AABB(-9.00, 39.0, -136.45, 2.0, 6, 0.1), AABB(-8.90, 39.0, -140.10, 1.8, 6, 2.2), AABB(-9.00, 39.0, -141.45, 2.0, 6, 0.1), AABB(-8.90, 39.0, -145.10, 1.8, 6, 2.2), AABB(-8.90, 39.0, -157.10, 1.8, 6, 2.2), AABB(-9.00, 39.0, -158.45, 2.0, 6, 0.1), AABB(-8.90, 39.0, -162.10, 1.8, 6, 2.2), AABB(-9.00, 39.0, -163.45, 2.0, 6, 0.1), AABB(-8.90, 39.0, -167.10, 1.8, 6, 2.2), AABB(7.10, 39.0, -135.10, 1.8, 6, 2.2), AABB(7.10, 39.0, -140.10, 1.8, 6, 2.2), AABB(7.00, 39.0, -141.45, 2.0, 6, 0.1), AABB(7.10, 39.0, -145.10, 1.8, 6, 2.2), AABB(7.10, 39.0, -157.10, 1.8, 6, 2.2), AABB(7.00, 39.0, -158.45, 2.0, 6, 0.1), AABB(7.10, 39.0, -162.10, 1.8, 6, 2.2), AABB(7.00, 39.0, -163.45, 2.0, 6, 0.1), AABB(7.10, 39.0, -167.10, 1.8, 6, 2.2), AABB(7.00, 39.0, -168.45, 2.0, 6, 0.1), AABB(11.10, 39.0, -135.10, 1.8, 6, 2.2), AABB(11.00, 39.0, -136.45, 2.0, 6, 0.1), AABB(11.10, 39.0, -140.10, 1.8, 6, 2.2), AABB(11.00, 39.0, -141.45, 2.0, 6, 0.1), AABB(11.10, 39.0, -145.10, 1.8, 6, 2.2), AABB(11.00, 39.0, -146.45, 2.0, 6, 0.1), AABB(11.10, 39.0, -157.10, 1.8, 6, 2.2), AABB(11.10, 39.0, -162.10, 1.8, 6, 2.2), AABB(11.00, 39.0, -163.45, 2.0, 6, 0.1), AABB(11.10, 39.0, -167.10, 1.8, 6, 2.2), AABB(15.10, 39.0, -135.10, 1.8, 6, 2.2), AABB(15.00, 39.0, -136.45, 2.0, 6, 0.1), AABB(15.10, 39.0, -140.10, 1.8, 6, 2.2), AABB(15.00, 39.0, -141.45, 2.0, 6, 0.1), AABB(15.10, 39.0, -145.10, 1.8, 6, 2.2), AABB(15.00, 39.0, -146.45, 2.0, 6, 0.1), AABB(15.10, 39.0, -157.10, 1.8, 6, 2.2), AABB(15.00, 39.0, -158.45, 2.0, 6, 0.1), AABB(15.10, 39.0, -162.10, 1.8, 6, 2.2), AABB(15.10, 39.0, -167.10, 1.8, 6, 2.2), AABB(-1.70, 39.0, -151.60, 3.4, 6, 3.6)])
 
 [node name="TubeL1" parent="View/SubViewport/World" instance=ExtResource("21")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4.5, 118, -133.5)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4.5, 124, -133.5)
 
 [node name="Glass" parent="View/SubViewport/World/TubeL1"]
 material_override = ExtResource("22")
@@ -687,14 +687,14 @@ material_override = ExtResource("22")
 material_override = ExtResource("23")
 
 [node name="PatientL1" type="Node3D" parent="View/SubViewport/World"]
-transform = Transform3D(0.282028, 0, 0.875706, 0, 0.92, 0, -0.875706, 0, 0.282028, -4.5, 118.36, -133.5)
+transform = Transform3D(0.282028, 0, 0.875706, 0, 0.92, 0, -0.875706, 0, 0.282028, -4.5, 124.36, -133.5)
 script = ExtResource("33")
 skin = ExtResource("36")
 
 [node name="Model" parent="View/SubViewport/World/PatientL1" instance=ExtResource("34")]
 
 [node name="TubeR1" parent="View/SubViewport/World" instance=ExtResource("21")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 4.5, 118, -133.5)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 4.5, 124, -133.5)
 
 [node name="Glass" parent="View/SubViewport/World/TubeR1"]
 material_override = ExtResource("22")
@@ -703,14 +703,14 @@ material_override = ExtResource("22")
 material_override = ExtResource("23")
 
 [node name="PatientR1" type="Node3D" parent="View/SubViewport/World"]
-transform = Transform3D(-0.335683, 0, -0.856573, 0, 0.92, 0, 0.856573, 0, -0.335683, 4.5, 118.36, -133.5)
+transform = Transform3D(-0.335683, 0, -0.856573, 0, 0.92, 0, 0.856573, 0, -0.335683, 4.5, 124.36, -133.5)
 script = ExtResource("33")
 skin = ExtResource("36")
 
 [node name="Model" parent="View/SubViewport/World/PatientR1" instance=ExtResource("34")]
 
 [node name="TubeL2" parent="View/SubViewport/World" instance=ExtResource("21")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4.5, 118, -136.5)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4.5, 124, -136.5)
 
 [node name="Glass" parent="View/SubViewport/World/TubeL2"]
 material_override = ExtResource("22")
@@ -719,14 +719,14 @@ material_override = ExtResource("22")
 material_override = ExtResource("23")
 
 [node name="PatientL2" type="Node3D" parent="View/SubViewport/World"]
-transform = Transform3D(0.089029, 0, 0.915682, 0, 0.92, 0, -0.915682, 0, 0.089029, -4.5, 118.36, -136.5)
+transform = Transform3D(0.089029, 0, 0.915682, 0, 0.92, 0, -0.915682, 0, 0.089029, -4.5, 124.36, -136.5)
 script = ExtResource("33")
 skin = ExtResource("36")
 
 [node name="Model" parent="View/SubViewport/World/PatientL2" instance=ExtResource("34")]
 
 [node name="TubeR2" parent="View/SubViewport/World" instance=ExtResource("21")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 4.5, 118, -136.5)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 4.5, 124, -136.5)
 
 [node name="Glass" parent="View/SubViewport/World/TubeR2"]
 material_override = ExtResource("22")
@@ -735,14 +735,14 @@ material_override = ExtResource("22")
 material_override = ExtResource("23")
 
 [node name="PatientR2" type="Node3D" parent="View/SubViewport/World"]
-transform = Transform3D(0.341913, 0, -0.854105, 0, 0.92, 0, 0.854105, 0, 0.341913, 4.5, 118.36, -136.5)
+transform = Transform3D(0.341913, 0, -0.854105, 0, 0.92, 0, 0.854105, 0, 0.341913, 4.5, 124.36, -136.5)
 script = ExtResource("33")
 skin = ExtResource("36")
 
 [node name="Model" parent="View/SubViewport/World/PatientR2" instance=ExtResource("34")]
 
 [node name="TubeL3" parent="View/SubViewport/World" instance=ExtResource("21")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4.5, 118, -139.5)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4.5, 124, -139.5)
 
 [node name="Glass" parent="View/SubViewport/World/TubeL3"]
 material_override = ExtResource("22")
@@ -751,14 +751,14 @@ material_override = ExtResource("22")
 material_override = ExtResource("23")
 
 [node name="PatientL3" type="Node3D" parent="View/SubViewport/World"]
-transform = Transform3D(-0.0162525, 0, 0.919856, 0, 0.92, 0, -0.919856, 0, -0.0162525, -4.5, 118.36, -139.5)
+transform = Transform3D(-0.0162525, 0, 0.919856, 0, 0.92, 0, -0.919856, 0, -0.0162525, -4.5, 124.36, -139.5)
 script = ExtResource("33")
 skin = ExtResource("36")
 
 [node name="Model" parent="View/SubViewport/World/PatientL3" instance=ExtResource("34")]
 
 [node name="TubeR3" parent="View/SubViewport/World" instance=ExtResource("21")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 4.5, 118, -139.5)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 4.5, 124, -139.5)
 
 [node name="Glass" parent="View/SubViewport/World/TubeR3"]
 material_override = ExtResource("22")
@@ -767,14 +767,14 @@ material_override = ExtResource("22")
 material_override = ExtResource("23")
 
 [node name="PatientR3" type="Node3D" parent="View/SubViewport/World"]
-transform = Transform3D(0.0351783, 0, -0.919327, 0, 0.92, 0, 0.919327, 0, 0.0351783, 4.5, 118.36, -139.5)
+transform = Transform3D(0.0351783, 0, -0.919327, 0, 0.92, 0, 0.919327, 0, 0.0351783, 4.5, 124.36, -139.5)
 script = ExtResource("33")
 skin = ExtResource("36")
 
 [node name="Model" parent="View/SubViewport/World/PatientR3" instance=ExtResource("34")]
 
 [node name="TubeL4" parent="View/SubViewport/World" instance=ExtResource("21")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4.5, 118, -142.5)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -4.5, 124, -142.5)
 
 [node name="Glass" parent="View/SubViewport/World/TubeL4"]
 material_override = ExtResource("22")
@@ -783,14 +783,14 @@ material_override = ExtResource("22")
 material_override = ExtResource("23")
 
 [node name="PatientL4" type="Node3D" parent="View/SubViewport/World"]
-transform = Transform3D(-0.0298213, 0, 0.919517, 0, 0.92, 0, -0.919517, 0, -0.0298213, -4.5, 118.36, -142.5)
+transform = Transform3D(-0.0298213, 0, 0.919517, 0, 0.92, 0, -0.919517, 0, -0.0298213, -4.5, 124.36, -142.5)
 script = ExtResource("33")
 skin = ExtResource("36")
 
 [node name="Model" parent="View/SubViewport/World/PatientL4" instance=ExtResource("34")]
 
 [node name="TubeR4" parent="View/SubViewport/World" instance=ExtResource("21")]
-transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 4.5, 118, -142.5)
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 4.5, 124, -142.5)
 
 [node name="Glass" parent="View/SubViewport/World/TubeR4"]
 material_override = ExtResource("22")
@@ -799,37 +799,37 @@ material_override = ExtResource("22")
 material_override = ExtResource("23")
 
 [node name="Station" parent="View/SubViewport/World" instance=ExtResource("24")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 118, -140)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 11, 124, -140)
 
 [node name="Ledger" parent="View/SubViewport/World" instance=ExtResource("30")]
-transform = Transform3D(0.965926, 0, -0.258819, 0, 1, 0, 0.258819, 0, 0.965926, 10.6, 118.76, -140.1)
+transform = Transform3D(0.965926, 0, -0.258819, 0, 1, 0, 0.258819, 0, 0.965926, 10.6, 124.76, -140.1)
 
 [node name="ChartDesk" parent="View/SubViewport/World" instance=ExtResource("24")]
-transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -11, 118, -136)
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, -11, 124, -136)
 
 [node name="Chart" parent="View/SubViewport/World" instance=ExtResource("31")]
-transform = Transform3D(-0.984808, 0, 0.173648, 0, 1, 0, -0.173648, 0, -0.984808, -11.3, 118.77, -136.1)
+transform = Transform3D(-0.984808, 0, 0.173648, 0, 1, 0, -0.173648, 0, -0.984808, -11.3, 124.77, -136.1)
 
 [node name="Part74_1" parent="View/SubViewport/World" instance=ExtResource("25")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 118, -147)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 124, -147)
 
 [node name="Part74_2" parent="View/SubViewport/World" instance=ExtResource("25")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 118, -147)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 124, -147)
 
 [node name="Part74_3" parent="View/SubViewport/World" instance=ExtResource("25")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 13, 118, -133)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 13, 124, -133)
 
 [node name="Part74_4" parent="View/SubViewport/World" instance=ExtResource("25")]
-transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -14, 118, -144)
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -14, 124, -144)
 
 [node name="Part74_5" parent="View/SubViewport/World" instance=ExtResource("25")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 118, -158)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 8, 124, -158)
 
 [node name="Part74_6" parent="View/SubViewport/World" instance=ExtResource("25")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 118, -160)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -8, 124, -160)
 
 [node name="Ward1" type="OmniLight3D" parent="View/SubViewport/World"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 121.2, -137)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 127.2, -137)
 light_color = Color(0.85, 0.8, 1, 1)
 light_energy = 0.55
 omni_range = 9.0
@@ -838,7 +838,7 @@ base_energy = 0.55
 dropout_chance = 0.006
 
 [node name="Ward2" type="OmniLight3D" parent="View/SubViewport/World"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 121.2, -144)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 127.2, -144)
 light_color = Color(0.85, 0.8, 1, 1)
 light_energy = 0.55
 omni_range = 9.0
@@ -847,7 +847,7 @@ base_energy = 0.55
 dropout_chance = 0.006
 
 [node name="Ward3" type="OmniLight3D" parent="View/SubViewport/World"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 121.2, -136)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10, 127.2, -136)
 light_color = Color(0.85, 0.8, 1, 1)
 light_energy = 0.55
 omni_range = 9.0
@@ -856,7 +856,7 @@ base_energy = 0.55
 dropout_chance = 0.006
 
 [node name="Ward4" type="OmniLight3D" parent="View/SubViewport/World"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 121.2, -140)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -10, 127.2, -140)
 light_color = Color(0.85, 0.8, 1, 1)
 light_energy = 0.55
 omni_range = 9.0
@@ -865,7 +865,7 @@ base_energy = 0.55
 dropout_chance = 0.006
 
 [node name="Ward5" type="OmniLight3D" parent="View/SubViewport/World"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 121.2, -160)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 127.2, -160)
 light_color = Color(0.85, 0.8, 1, 1)
 light_energy = 0.55
 omni_range = 9.0
@@ -874,7 +874,7 @@ base_energy = 0.55
 dropout_chance = 0.006
 
 [node name="Figure" type="Node3D" parent="View/SubViewport/World"]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 118, -131.6)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 124, -131.6)
 script = ExtResource("32")
 skin = ExtResource("35")
 vanish_distance = 9.0

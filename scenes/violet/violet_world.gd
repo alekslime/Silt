@@ -58,6 +58,7 @@ func _ready() -> void:
 	player.equipment.document_opened.connect(_on_document)
 	lift.arrived.connect(_on_lift_arrived)
 	lift.departed.connect(_on_lift_departed)
+	lift.snagged.connect(func(): hud.show_prompt("THE CABLE HAS CAUGHT ON SOMETHING — FREE IT FIRST", 3.5))
 	breaker.armed = false
 	breaker.thrown.connect(_on_breaker)
 	car.entered.connect(_on_car_entered)

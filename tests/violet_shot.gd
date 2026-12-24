@@ -10,8 +10,8 @@ const SHOTS := {
 	"tower": [Vector3(-3, 0, -95), 0.05, 0.45],
 	"lobby": [Vector3(4, 0, -133), 0.35, 0.02],
 	"cab": [Vector3(0, 0.0, -150.3), PI, 0.05],
-	"ward": [Vector3(0, 118, -147.2), PI, -0.05],
-	"window": [Vector3(-3, 118, -131.4), PI + 0.25, -0.3],
+	"ward": [Vector3(0, 124, -147.2), PI, -0.05],
+	"window": [Vector3(-3, 124, -131.4), PI + 0.25, -0.3],
 	"floor13": [Vector3(-2, 40, -147), 0.9, -0.05],
 	"floor13lit": [Vector3(-2, 40, -147), 0.9, -0.05],
 	"car": [Vector3(3, 0, -128.5), PI * 0.85, -0.15],
@@ -38,8 +38,8 @@ func _pose() -> void:
 	await world.ready_to_play
 	var lift: Lift = world.get_node("%Lift")
 	if shot == "ward" or shot == "window":
-		lift._y = 118.0
-		lift.cab.position.y = 117.9
+		lift._y = 124.0
+		lift.cab.position.y = 123.9
 		lift.current = 2
 		lift._set_doors_now(true)
 	if shot.begins_with("floor13"):

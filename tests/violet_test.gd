@@ -140,10 +140,10 @@ func _run() -> void:
 		t += 1
 	_check("the doors close and the cab rises", lift.moving and not lift.doors_open)
 	var arrived := await _wait_arrival(2)
-	_check("arrives at 74 with the subject aboard", arrived and absf(player.global_position.y - 118.0) < 0.3,
+	_check("arrives at 74 with the subject aboard", arrived and absf(player.global_position.y - 124.0) < 0.3,
 			"%s" % player.global_position)
-	_check("the cable runs down the shaft, with room left on the ward", tether.remaining() > 25.0
-			and tether.remaining() < 45.0, "%.1f m left, %d bends" % [tether.remaining(), tether.corner_count()])
+	_check("the cable runs down the shaft, with room left on the ward", tether.remaining() > 20.0
+			and tether.remaining() < 35.0, "%.1f m left, %d bends" % [tether.remaining(), tether.corner_count()])
 	_check("objective: the ledger", hud._objective.text.contains("LEDGER"), hud._objective.text)
 	await _tap("reel")
 	Input.action_press("reel")
@@ -153,7 +153,8 @@ func _run() -> void:
 			and refused.size() > 0 and refused.back().contains("SHAFT"))
 
 	# --- The ward ------------------------------------------------------------------------------
-	walked = await _walk_to(Vector3(10.6, 118, -138.9), 0.5)
+	await _walk_to(Vector3(0, 124, -147.0), 0.4) # Out through the doors first.
+	walked = await _walk_to(Vector3(10.6, 124, -138.9), 0.5)
 	_check("walks out among the tubes to the station", walked, "%s, %.1f m left" % [player.global_position, tether.remaining()])
 	await _aim(world.get_node("View/SubViewport/World/Ledger").global_position)
 	await _tap("interact")
@@ -162,12 +163,16 @@ func _run() -> void:
 	await _tap("interact")
 	_check("objective: back down", hud._objective.text.contains("DOWN"), hud._objective.text)
 	# The cable won't reach the far corner of the ward.
-	await _walk_to(Vector3(-18, 118, -167), 0.5, 25.0)
+	await _walk_to(Vector3(0, 124, -147.0), 0.5, 25.0) # Back the way it came: no loops round the tubes.
+	await _walk_to(Vector3(-16, 124, -146), 0.5, 25.0)
+	await _walk_to(Vector3(-18, 124, -167), 0.5, 25.0)
 	_check("the cable ends before the far corner", tether.at_limit or tether.remaining() < 1.0,
 			"%s, %.1f m left" % [player.global_position, tether.remaining()])
 
 	# --- Down, and 13 -----------------------------------------------------------------------------
-	walked = await _walk_to(Vector3(0, 118, -150.3), 0.3, 30.0)
+	await _walk_to(Vector3(-16, 124, -146), 0.5, 25.0)
+	await _walk_to(Vector3(0, 124, -147.0), 0.4, 25.0)
+	walked = await _walk_to(Vector3(0, 124, -150.3), 0.3, 30.0)
 	_check("back in the lift", walked and lift.contains(player.global_position), "%s" % player.global_position)
 	await _press_panel()
 	arrived = await _wait_arrival(1)
@@ -200,6 +205,8 @@ func _run() -> void:
 	_check("objective: the car", hud._objective.text.contains("CAR"), hud._objective.text)
 
 	# --- The car -----------------------------------------------------------------------------
+	await _walk_to(Vector3(0, 0, -147.0), 0.4)
+	await _walk_to(Vector3(2.0, 0, -129.0), 0.5)
 	walked = await _walk_to(Vector3(4.2, 0, -121.0), 0.5)
 	await _aim(car.global_position + Vector3(0, 0.9, 0))
 	_check("the car", eq.looking_at_prompt() == "DRIVE", eq.looking_at_prompt())

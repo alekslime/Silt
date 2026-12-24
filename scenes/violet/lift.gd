@@ -15,6 +15,7 @@ extends Node3D
 
 signal arrived(stop: int)
 signal departed(from: int, to: int)
+signal snagged ## The subject's cable caught: the cab went back to the floor it left.
 
 @export var stops: PackedFloat32Array = [0.0, 10.0]
 @export var labels: PackedStringArray = ["L", "2"]
@@ -46,6 +47,7 @@ var _speed := 0.0
 var _landings: Array[Node3D] = []
 var _landing_shapes: Array[CollisionShape3D] = []
 var _player: Player
+var _tether: Tether
 
 
 func _ready() -> void:
@@ -164,6 +166,19 @@ func _physics_process(delta: float) -> void:
 		_speed = move_toward(_speed, cap, 3.0 * delta)
 		var step := minf(_speed * delta, dist) * signf(goal - _y)
 		var carried := _player != null and contains(_player.global_position)
+		if carried:
+			if _tether == null:
+				_tether = get_tree().get_first_node_in_group(&"tether") as Tether
+			if _tether:
+				_tether.tighten() # The cable is drawn down the shaft after the cab.
+				var feet := _player.global_position
+				if target != current and _tether.length_at(feet + Vector3(0, step, 0)) > _tether.max_length - 0.2 \
+						and _tether.length_at(feet + Vector3(0, step, 0)) > _tether.length_at(feet):
+					# Caught on something out there: back to where it came from.
+					target = current
+					interrupt = interrupt if interrupt != current else -1
+					snagged.emit()
+					return
 		_y += step
 		cab.position.y = _y - 0.1
 		if carried:

@@ -12,7 +12,7 @@ Open the folder in Godot 4.7 and press F5, or:
 godot --path .
 ```
 
-The game opens on test selection (press 1, 2 or 3): the Blue world (`scenes/blue/blue_world.tscn`), the Green world (`scenes/green/green_world.tscn`) or the Amber world (`scenes/amber/amber_world.tscn`). The gray-box test room (`scenes/levels/test_room.tscn`) is still there for trying the systems out.
+The game opens on test selection (press 1–4): the Blue world (`scenes/blue/blue_world.tscn`), the Green world (`scenes/green/green_world.tscn`), the Violet world (`scenes/violet/violet_world.tscn`) or the Amber world (`scenes/amber/amber_world.tscn`). The gray-box test room (`scenes/levels/test_room.tscn`) is still there for trying the systems out.
 
 | Key | Action |
 |---|---|
@@ -42,19 +42,21 @@ scenes/props/    doors (Watchers open unlocked ones)
 scenes/shaft/    shaft volumes: hang on the cable, lower and climb
 scenes/blue/     the Blue world: story script, the figure, the crawler, the clipping
 scenes/green/    the Green world: story script, the scarecrow, the photograph and the diary
+scenes/violet/   the Violet world: story script, the car, the lift, the breaker, its documents
 scenes/amber/    the Amber world: story script, storms, the Unburied (giant.gd)
 scenes/menu/     test selection
 scenes/levels/   level base class wiring, test room
 scripts/levels/  Level base class
-scripts/fx/      small effects (flickering lamp, spinner, scatter for fields)
+scripts/fx/      small effects (flickering lamp, spinner, scatter for fields, skin)
+scripts/interact/ Relay: something you press that belongs to another node (a lift panel)
 shaders/         ps1_world (vertex snap + procedural pixel texture), ps1_post (dither, colour depth, vignette, grain)
 materials/       gray-box materials using ps1_world
 scripts/core/    input map (registered in code), screenshot helper
 assets/models/   exported models (.glb)
 assets/audio/    sound effects (.wav)
 assets/source/   Blender sources (ignored by Godot)
-tools/blender/   scripts that build models (make_watcher.py, make_props.py, make_blue_world.py, make_green_world.py, make_amber_world.py)
-tools/levels/    level generators (gen_blue_world.py, gen_green_world.py, gen_amber_world.py; tscn.py writes the files)
+tools/blender/   scripts that build models (make_watcher.py, make_props.py, make_blue_world.py, make_green_world.py, make_violet_world.py, make_amber_world.py)
+tools/levels/    level generators (gen_blue_world.py, gen_green_world.py, gen_violet_world.py, gen_amber_world.py; tscn.py writes the files)
 tools/audio/     script that synthesizes the sound effects
 tests/           automated tests, screenshot poses
 docs/            design document
@@ -77,6 +79,14 @@ After the Green test log. A 1950s farm at dusk: a dirt road between cornfields t
 The farmer's diary is in the storm shelter behind the house. Reading it is the turn: the crickets stop, and three hundred Unclean come out of the corn and stand around the house while you are below. They wait while you are in the house or the shelter. Out in the open they come, only while unwatched, and you hear their feet in the grass when you look away. A shot knocks one down; the knife throws back the ones that take hold. Get back to the mirror.
 
 The crowd (`scenes/unclean/crowd.gd`) is one node for hundreds of figures: a MultiMesh and a bare physics body each. The director counts them toward a gathering like Watchers.
+
+## The Violet world
+
+After the Violet test log. An overgrown city at dusk; an avenue from the mirror to the X.E.A. Research Partners tower. The lobby's terminal lists the floors (there is no 13). The lift goes to floor 74, the recovery ward: tubes with patients still in them, the patient ledger, a sin chart, the figure at the windows. The cable runs down the lift shaft, so Control can't reel you in from up there, and on the ward it gives out before the far corner. Walk round the tubes and back the other way and the cable winds round them: the lift won't take you down until you free it.
+
+Read the ledger and the next ride down stops at 13. The doors open on a dark office, the power dies, and the breaker is across the room among what was waiting at the desks. Back in the lobby the avenue has filled. There's a car at the kerb (E to get in or out, WASD to drive); it shoves them aside, but Control can't reel in a subject in a vehicle. Drive as close to the mirror as you dare, get out, stand still.
+
+The floors are closer together than 74 storeys would be, so the ward is within the 300 m cable.
 
 ## The Amber world
 
@@ -109,6 +119,7 @@ blender --background --python tools/blender/make_watcher.py -- assets/models/wat
 blender --background --python tools/blender/make_props.py -- assets/models assets/source
 blender --background --python tools/blender/make_blue_world.py -- assets/models assets/source
 blender --background --python tools/blender/make_green_world.py -- assets/models assets/source
+blender --background --python tools/blender/make_violet_world.py -- assets/models assets/source
 blender --background --python tools/blender/make_amber_world.py -- assets/models assets/source
 python tools/audio/make_sfx.py assets/audio
 ```
@@ -122,6 +133,7 @@ godot --headless --path . --fixed-fps 60 res://tests/equipment_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/stealth_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/blue_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/green_test.tscn
+godot --headless --path . --fixed-fps 60 res://tests/violet_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/amber_test.tscn
 ```
 
@@ -132,7 +144,7 @@ godot --path . --fixed-fps 60 res://tests/screenshot_pose.tscn -- --screenshot=/
 godot --path . --fixed-fps 60 res://tests/blue_shot.tscn -- --shot=tunnel --screenshot=/path/shot.png --frames=260
 ```
 
-`blue_shot` takes `--shot=plain|back|hole|shaft|tunnel|room3|figure`; `green_shot` takes `--shot=road|farm|house|shelter|barn|scarecrow|crowd|crowdback`; `amber_shot` takes `--shot=start|close|under|hand|steeple|storm|back`.
+`blue_shot` takes `--shot=plain|back|hole|shaft|tunnel|room3|figure`; `green_shot` takes `--shot=road|farm|house|shelter|barn|scarecrow|crowd|crowdback`; `violet_shot` takes `--shot=avenue|tower|lobby|cab|ward|window|floor13|floor13lit|car|chase`; `amber_shot` takes `--shot=start|close|under|hand|steeple|storm|back`.
 
 ## License
 
