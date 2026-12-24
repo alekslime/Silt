@@ -148,7 +148,7 @@ func start_rappel() -> void:
 
 ## At the bottom of a shaft, on the floor: can grab the cable and climb.
 func can_climb() -> bool:
-	return shaft != null and not rappelling and is_on_floor()
+	return shaft != null and not rappelling and is_on_floor() and global_position.y < shaft.top_y - 1.0
 
 
 func start_climb() -> void:

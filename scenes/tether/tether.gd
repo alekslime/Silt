@@ -26,6 +26,12 @@ enum ReelState { IDLE, CHARGING, BLOCKED, REELING }
 
 @export var player_path: NodePath
 @export var anchor_path: NodePath
+## Optional: where a haul ends when the anchor hangs over a hole (a winch
+## pulley). The last stretch hoists straight up under the anchor until the
+## feet clear this point's height, then pulls across onto it.
+@export var return_path: NodePath
+## What R says while the subject isn't clipped in (enabled = false).
+@export var disabled_message := "THERE IS NO CABLE HERE — FIND THE MIRROR"
 @export var max_length := 300.0
 @export var reel_speed := 3.2
 @export var still_time_to_reel := 0.6
@@ -43,6 +49,8 @@ enum ReelState { IDLE, CHARGING, BLOCKED, REELING }
 
 var player: Player
 var anchor: Node3D
+var return_point: Node3D
+var _over_landing := false ## Hauled clear of the landing: now only across and down.
 var points: Array[Vector3] = []
 var length := 0.0
 var reel_state := ReelState.IDLE
@@ -62,6 +70,8 @@ func _ready() -> void:
 	process_physics_priority = 10 # After the player has moved this frame.
 	player = get_node(player_path) as Player
 	anchor = get_node(anchor_path) as Node3D
+	if not return_path.is_empty():
+		return_point = get_node(return_path) as Node3D
 
 	var mi := MeshInstance3D.new()
 	mi.mesh = _mesh
@@ -109,7 +119,7 @@ func tug(strength := 4.0) -> void:
 func _physics_process(delta: float) -> void:
 	if not enabled:
 		if Input.is_action_just_pressed("reel"):
-			reel_refused.emit("THERE IS NO CABLE HERE — FIND THE MIRROR")
+			reel_refused.emit(disabled_message)
 		_mesh.clear_surfaces()
 		return
 	if points.is_empty():
@@ -296,6 +306,27 @@ func _update_reel(delta: float, a: Vector3) -> void:
 			player.external_velocity = (Vector3.UP * 1.0 + Vector3(to_target.x, 0, to_target.z) * 0.5) \
 					.normalized() * reel_speed
 			return
+		if points.size() == 1 and return_point:
+			# Hanging under the pulley: straight up until the feet clear the
+			# landing, drawn in under the anchor; then across onto it.
+			var land := return_point.global_position
+			var feet := player.global_position
+			if feet.y < land.y + 0.15 and not _over_landing:
+				var under := Vector3(target.x - feet.x, 0, target.z - feet.z)
+				player.external_velocity = Vector3.UP * reel_speed + under.limit_length(1.0) * 1.5
+				return
+			_over_landing = true
+			var across := Vector3(land.x - feet.x, 0, land.z - feet.z)
+			if across.length() < 0.3:
+				if not player.is_on_floor():
+					player.external_velocity = Vector3.DOWN * 2.0 # Set down on the boards first.
+					return
+				player.rappelling = false # Lifted off the floor inside a shaft counts as hanging.
+				_stop_reel(&"returned")
+				returned.emit()
+				return
+			player.external_velocity = across.normalized() * reel_speed * 0.6 + Vector3.DOWN * 0.5
+			return
 		if points.size() == 1:
 			to_target.y = 0.0 # The last stretch is along the ground to the mirror.
 			if to_target.length() < return_distance:
@@ -337,6 +368,7 @@ func _update_reel(delta: float, a: Vector3) -> void:
 
 
 func _stop_reel(reason: StringName) -> void:
+	_over_landing = false
 	player.external_control = false
 	player.external_velocity = Vector3.ZERO
 	_still_time = 0.0
