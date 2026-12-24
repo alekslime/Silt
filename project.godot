@@ -10,9 +10,9 @@ config_version=5
 
 [application]
 
-config/name="Silt"
-config/description="A horror game based on SCP-093."
-run/main_scene="res://scenes/menu/test_select.tscn"
+config/name="Tether"
+config/description="A first-person horror game about going down a hole on a rope."
+run/main_scene="res://scenes/menu/title.tscn"
 config/features=PackedStringArray("4.7", "Forward Plus")
 config/icon="res://icon.svg"
 
