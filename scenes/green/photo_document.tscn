@@ -1,0 +1,27 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/pickups/document.gd" id="1_doc"]
+[ext_resource type="PackedScene" path="res://assets/models/photo_frame.glb" id="2_model"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_doc"]
+size = Vector3(0.32, 0.32, 0.2)
+
+[node name="Photograph" type="StaticBody3D"]
+collision_layer = 16
+collision_mask = 0
+script = ExtResource("1_doc")
+title = "PHOTOGRAPH, FRAMED"
+text = "A family on the porch of this house, squinting into the sun: a man in overalls, a woman with her hand on his arm, a girl of about ten, a small boy holding a dog that would not sit still.
+
+In front of them, in a kitchen chair, sits an old man. Around his neck, on a leather cord, hangs a flat stone disc. Even in the photograph you can see the rings cut into it. They are the same rings as on the disc you carried through the mirror.
+
+On the back, in pencil:
+
+\\"Pa, the day he came home from the Basilica. Clean at last, he says. Ruth and the boy go for their Tears in the spring.\\""
+display_name = "PHOTOGRAPH"
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.13, 0)
+shape = SubResource("BoxShape3D_doc")
+
+[node name="Model" parent="." instance=ExtResource("2_model")]

@@ -1,0 +1,42 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/pickups/document.gd" id="1_doc"]
+[ext_resource type="PackedScene" path="res://assets/models/diary.glb" id="2_model"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_doc"]
+size = Vector3(0.25, 0.1, 0.3)
+
+[node name="Diary" type="StaticBody3D"]
+collision_layer = 16
+collision_mask = 0
+script = ExtResource("1_doc")
+title = "FARMER'S DIARY"
+text = "April 3
+Ruth and the boy went to the recovery centre for their Tears. The man from the Office says they did not take. He says it is not the Tears that fail but the one receiving them. He gave me a paper to sign.
+
+April 4
+The paper says the Unclean are not to be housed. It says it is a kindness to them as much as to us. Pa signed it for me when I couldn't. He still wears the stone they gave him. He says it is heavy now, that it was light when he came home.
+
+April 6
+I barred the doors. They stood in the yard all night. They did not knock. They did not call out. Ruth was wearing her blue dress.
+
+April 9
+They have gone into the corn. I see them at the edge of the rows when I come out in the morning. They do not come closer while I look at them. When I turn round they are nearer.
+
+April 20
+There are more of them now. Not only mine. Neighbours I knew. Strangers. They stand in the fields around the house in the evening and look at it.
+
+May 2
+Pa is gone. He walked out into the corn with the stone around his neck and did not come back. I did not stop him.
+
+May 11
+I counted three hundred tonight. They are not angry. I know that now. Ruth is at the front, near the porch, where she used to wait for the school bus. I think they only want to come in.
+
+I am going to open the door."
+display_name = "DIARY"
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+shape = SubResource("BoxShape3D_doc")
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
