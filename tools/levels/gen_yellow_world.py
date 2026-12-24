@@ -175,7 +175,7 @@ s.node("Panel", parent=W + "/Lift/Cab", props={"collision_layer": "0"})
 for name, label, y in (("Button54", "54", 1.47), ("Button0", "0", 1.3), ("ButtonDeck", "-110", 1.13)):
     s.node(name, "StaticBody3D", parent=W + "/Lift/Cab", props={
         "transform": tr(0.78, y, 0.88), "collision_layer": "16", "collision_mask": "0", "script": relay,
-        "target": 'NodePath("../..")', "action": f'&"{label}"'})
+        "action": f'&"{label}"'})
     s.node("Shape", "CollisionShape3D", parent=f"{W}/Lift/Cab/{name}", props={"shape": 'SubResource("button")'})
     s.node("Label", "Label3D", parent=f"{W}/Lift/Cab/{name}", props={
         "transform": tr(0, 0, 0.065, yaw=180), "text": f'"{label}"', "pixel_size": "0.0016", "font_size": "40",
@@ -186,7 +186,7 @@ office_floor("Floor0", Y_0)
 F0 = W + "/Floor0"
 csg(F0, "WashSouth", (-16, 1.6, -32), (8, 3.2, 0.2), mat=tile)
 csg(F0, "WashEast", (-12, 1.6, -36), (0.2, 3.2, 8), mat=tile)
-csg(F0, "WashDoor", (-12, 1.1, -33.4), (1, 2.2, 1.1), op=2)
+csg(F0, "WashDoor", (-12, 1.1, -33.4), (1, 2.2, 1.4), op=2)
 csg(F0, "WashFloor", (-16, 0.01, -36), (7.8, 0.04, 7.8), mat=tile)
 s.node("Counter", parent=W, instance=counter, props={"transform": tr(-19.6, 0, -36, yaw=90)})
 s.node("Mirror", parent=W, instance=mirror, props={"transform": tr(-16, 0, -39.5, yaw=180)})
@@ -253,7 +253,7 @@ def aabbs(boxes, y):
     return "Array[AABB]([" + ", ".join(f"AABB({x:.2f}, {y - 1}, {z:.2f}, {w}, 6, {d})" for x, z, w, d in boxes) + "])"
 
 
-wash = [(-20.2, -32.2, 8.2, 0.4), (-12.2, -40.2, 0.4, 5.9), (-12.2, -33.0, 0.4, 1.0)]
+wash = [(-20.2, -32.2, 8.2, 0.4), (-12.2, -40.2, 0.4, 5.9), (-12.2, -32.7, 0.4, 0.6)]
 shaft = [(LX - 1.8, LZ - 1.7, 3.6, 3.5)]
 s.node("Crowd", parent=W, instance=crowd, props={
     "unique_name_in_owner": "true", "capacity": "60", "sight_distance": "18.0",

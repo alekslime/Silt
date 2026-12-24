@@ -12,7 +12,11 @@ extends StaticBody3D
 func _ready() -> void:
 	add_to_group(&"interactable")
 	if target == null:
-		target = owner # The scene root: the lift, the breaker.
+		# The nearest node above that answers: the lift, the breaker, the world.
+		var n := get_parent()
+		while n and not n.has_method(&"prompt_for"):
+			n = n.get_parent()
+		target = n if n else owner
 
 
 func interact_prompt() -> String:

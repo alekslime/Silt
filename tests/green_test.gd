@@ -161,6 +161,7 @@ func _run() -> void:
 			watched = i
 			break
 	if watched >= 0:
+		await _frames(ceili(float(crowd.count) / crowd.los_checks_per_frame) + 2) # One full sight check.
 		var p0 := crowd.position_of(watched)
 		await _frames(90)
 		var still := crowd.position_of(watched).distance_to(p0)
