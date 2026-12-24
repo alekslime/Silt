@@ -12,7 +12,7 @@ Open the folder in Godot 4.7 and press F5, or:
 godot --path .
 ```
 
-The game opens on test selection (press 1–5): the Blue world (`scenes/blue/blue_world.tscn`), the Green world (`scenes/green/green_world.tscn`), the Violet world (`scenes/violet/violet_world.tscn`), the Yellow world (`scenes/yellow/yellow_world.tscn`) or the Amber world (`scenes/amber/amber_world.tscn`). The gray-box test room (`scenes/levels/test_room.tscn`) is still there for trying the systems out.
+The game opens on test selection (press 1–6): the Blue world (`scenes/blue/blue_world.tscn`), the Green world (`scenes/green/green_world.tscn`), the Violet world (`scenes/violet/violet_world.tscn`), the Yellow world (`scenes/yellow/yellow_world.tscn`), the Red world, the finale (`scenes/red/red_world.tscn`), or the Amber world (`scenes/amber/amber_world.tscn`). The gray-box test room (`scenes/levels/test_room.tscn`) is still there for trying the systems out.
 
 | Key | Action |
 |---|---|
@@ -45,6 +45,7 @@ scenes/blue/     the Blue world: story script, the figure, the crawler, the clip
 scenes/green/    the Green world: story script, the scarecrow, the photograph and the diary
 scenes/violet/   the Violet world: story script, the car, the lift, the breaker, its documents
 scenes/yellow/   the Yellow world: story script, the wall safe, the terminal and the diary
+scenes/red/      the Red world: story script, the gate (pillar and agent), the wall of discs, the agent report
 scenes/amber/    the Amber world: story script, storms, the Unburied (giant.gd)
 scenes/menu/     test selection
 scenes/levels/   level base class wiring, test room
@@ -57,8 +58,8 @@ scripts/core/    input map (registered in code), screenshot helper
 assets/models/   exported models (.glb)
 assets/audio/    sound effects (.wav)
 assets/source/   Blender sources (ignored by Godot)
-tools/blender/   scripts that build models (make_watcher.py, make_props.py, make_blue_world.py, make_green_world.py, make_violet_world.py, make_yellow_world.py, make_amber_world.py)
-tools/levels/    level generators (gen_blue_world.py, gen_green_world.py, gen_violet_world.py, gen_yellow_world.py, gen_amber_world.py; tscn.py writes the files)
+tools/blender/   scripts that build models (make_watcher.py, make_props.py, make_blue_world.py, make_green_world.py, make_violet_world.py, make_yellow_world.py, make_red_world.py, make_amber_world.py)
+tools/levels/    level generators (gen_blue_world.py, gen_green_world.py, gen_violet_world.py, gen_yellow_world.py, gen_red_world.py, gen_amber_world.py; tscn.py writes the files)
 tools/audio/     script that synthesizes the sound effects
 tests/           automated tests, screenshot poses
 docs/            design document
@@ -100,6 +101,18 @@ On the ride up to 54 the lights go out. When they come back there are fourteen p
 
 The floors are as close together as the lift needs them to be.
 
+## The Red world
+
+After the Red test log, and the finale. You come through the mirror into a machine room and follow a corridor of pipes and gauges. The agent's 1972 report lies on a desk halfway along. The corridor opens into the chamber: a stone cylinder 80 m across and 120 m tall, its walls set row on row with copies of the disc. A pillar ten metres thick turns slowly in the middle and rises out of sight. The 1972 agent is fused into its face: the figure who stood at the edge of every world. He is the seal, and he is awake. Around the pillar, in eleven rings, the Unclean stand facing it. They aren't gathering. They're waiting. One aisle runs through the rings to the terminal at the pillar's foot.
+
+The terminal counts Clean, Unclean and Lost, and takes one of three commands. Control can't reel you out of the chamber until you've answered.
+
+- **SEAL**: take his place. The pillar stops; lay the disc in the socket in his chest. He sleeps.
+- **RETURN**: leave the gate as it is. The rings turn to watch you go; hold R.
+- **RELEASE** (needs 12 Tears): one round lays a whole ring to rest, and eleven rings means eleven rounds. The agent goes last and won't take a round before then. The round isn't spent if he turns it away.
+
+You arrive with the Tears revolver and 24 rounds (`start_tears`). Each ending is a short card for now; #4 gives them their own scenes.
+
 ## The Amber world
 
 Ours, not from the test logs. Golden dunes under a low sun, the ribs and skull of dead giants half buried in the sand, and 230 m out, the bell tower of a sunken basilica. Inside it, on a pedestal, is a Tears round. Take it and be reeled home.
@@ -135,6 +148,7 @@ blender --background --python tools/blender/make_blue_world.py -- assets/models 
 blender --background --python tools/blender/make_green_world.py -- assets/models assets/source
 blender --background --python tools/blender/make_violet_world.py -- assets/models assets/source
 blender --background --python tools/blender/make_yellow_world.py -- assets/models assets/source
+blender --background --python tools/blender/make_red_world.py -- assets/models assets/source
 blender --background --python tools/blender/make_amber_world.py -- assets/models assets/source
 python tools/audio/make_sfx.py assets/audio
 ```
@@ -150,6 +164,7 @@ godot --headless --path . --fixed-fps 60 res://tests/blue_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/green_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/violet_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/yellow_test.tscn
+godot --headless --path . --fixed-fps 60 res://tests/red_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/amber_test.tscn
 ```
 
@@ -160,7 +175,7 @@ godot --path . --fixed-fps 60 res://tests/screenshot_pose.tscn -- --screenshot=/
 godot --path . --fixed-fps 60 res://tests/blue_shot.tscn -- --shot=tunnel --screenshot=/path/shot.png --frames=260
 ```
 
-`blue_shot` takes `--shot=plain|back|hole|shaft|tunnel|room3|figure`; `green_shot` takes `--shot=road|farm|house|shelter|barn|scarecrow|crowd|crowdback`; `violet_shot` takes `--shot=avenue|tower|lobby|cab|ward|window|floor13|floor13lit|car|chase`; `yellow_shot` takes `--shot=washroom|office|deck|atrium|fourteen|safe|revolver|return`; `amber_shot` takes `--shot=start|close|under|hand|steeple|storm|back`.
+`blue_shot` takes `--shot=plain|back|hole|shaft|tunnel|room3|figure`; `green_shot` takes `--shot=road|farm|house|shelter|barn|scarecrow|crowd|crowdback`; `violet_shot` takes `--shot=avenue|tower|lobby|cab|ward|window|floor13|floor13lit|car|chase`; `yellow_shot` takes `--shot=washroom|office|deck|atrium|fourteen|safe|revolver|return`; `red_shot` takes `--shot=machine|corridor|doorway|chamber|up|rings|terminal|agent|release`; `amber_shot` takes `--shot=start|close|under|hand|steeple|storm|back`.
 
 ## License
 
