@@ -468,6 +468,56 @@ def office_hum():
     return [math.tanh(1.2 * (o + 0.05 * b)) for o, b in zip(out, buzz)]
 
 
+def pillar_grind():
+    """8 s loop: a stone column the size of a tower turning in its socket."""
+    n = int(RATE * 8)
+    rumble = lowpass(noise(n), 90)
+    grit = lowpass(noise(n), 900)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        judder = 0.7 + 0.3 * math.sin(TWO_PI_F(t, 0.5)) * math.sin(TWO_PI_F(t, 1.75))
+        out.append(5.0 * rumble[i] * judder + 0.25 * grit[i] * judder ** 3
+                   + 0.12 * math.sin(TWO_PI_F(t, 41.0)))
+    fade = int(RATE * 0.5)
+    for i in range(fade):
+        w = i / fade
+        out[i] = out[i] * w + out[n - fade + i] * (1 - w)
+    return [math.tanh(1.4 * s) for s in out[:n - fade]]
+
+
+def gate_drone():
+    """6 s loop: the chamber's air. Low beating tones, like many people humming far off."""
+    n = int(RATE * 6)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        v = 0.0
+        for f, a in ((55.0, 0.3), (55.5, 0.3), (82.5, 0.18), (110.0, 0.1), (164.5, 0.05)):
+            v += a * math.sin(TWO_PI_F(t, f))
+        out.append(v * (0.8 + 0.2 * math.sin(TWO_PI_F(t, 1 / 6))))
+    return [math.tanh(1.2 * s) for s in out]
+
+
+def terminal_beep():
+    """A CRT terminal accepting a command."""
+    n = int(RATE * 0.35)
+    a = [0.5 * math.sin(TWO_PI_F(i / RATE, 880.0)) * (1 if i < RATE * 0.12 else 0) for i in range(n)]
+    b = [0.5 * math.sin(TWO_PI_F(i / RATE, 660.0)) * (1 if RATE * 0.16 < i < RATE * 0.3 else 0) for i in range(n)]
+    return mix(a, b)
+
+
+def seal_boom():
+    """The disc going into the pillar: a deep strike and a long ring."""
+    n = int(RATE * 5.0)
+    strike = [s * e for s, e in zip(lowpass(noise(n), 400), env(n, 0.002, 0.25))]
+    ring = [0.0] * n
+    for f, a, d in ((48.0, 0.8, 2.0), (96.5, 0.35, 1.4), (151.0, 0.2, 1.0), (233.0, 0.1, 0.6)):
+        for i in range(n):
+            ring[i] += a * math.sin(TWO_PI_F(i / RATE, f)) * math.exp(-i / (d * RATE))
+    return [math.tanh(1.5 * s) for s in mix([3 * x for x in strike], ring)]
+
+
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "."
     os.makedirs(out, exist_ok=True)
@@ -483,5 +533,7 @@ if __name__ == "__main__":
                      ("engine_loop", engine_loop), ("car_door", car_door), ("lift_ding", lift_ding),
                      ("lift_motor", lift_motor), ("breaker", breaker), ("power_down", power_down),
                      ("city_wind", city_wind), ("sigh", sigh), ("rail_shot", rail_shot),
-                     ("safe_open", safe_open), ("office_hum", office_hum)]:
+                     ("safe_open", safe_open), ("office_hum", office_hum),
+                     ("pillar_grind", pillar_grind), ("gate_drone", gate_drone),
+                     ("terminal_beep", terminal_beep), ("seal_boom", seal_boom)]:
         write(os.path.join(out, f"{name}.wav"), fn())
