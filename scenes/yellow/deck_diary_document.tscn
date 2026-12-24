@@ -1,0 +1,41 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/pickups/document.gd" id="1_doc"]
+[ext_resource type="PackedScene" path="res://assets/models/diary.glb" id="2_model"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_doc"]
+size = Vector3(0.25, 0.1, 0.3)
+
+[node name="DeckDiary" type="StaticBody3D"]
+collision_layer = 16
+collision_mask = 0
+script = ExtResource("1_doc")
+title = "DIARY — R. HALE, RECORDS OF CONDUCT"
+text = "Monday
+The lift stopped between floors again. When the lights came back there were more people in it than when I got in. Nobody said anything. I counted fourteen. I got out at 54 and they stayed in the lift. I took the stairs down. 54 floors.
+
+Wednesday
+The observation deck is for watching the atrium. That is all it is for. We are to note who comes in and stands on the floor below, and for how long. They come in and stand and look up at the deck. Nobody leaves the floor below.
+
+Thursday
+I recognised one of them on the floor below. She sits two desks from me. She was at her desk this morning. I went up to check. She was at her desk. I came back down to the deck. She was on the floor below, looking up.
+
+Friday
+The Office has given me the Tears gun to keep in my safe on 54, for emergencies. Sixty rounds were requisitioned. Twenty-four came. The combination is the date of the First Purification, as it is on every safe in the tower: 0-3-1-1.
+
+Saturday
+I counted the floor below against the staff list. Every name on the list is down there. Mine is on the list.
+
+I suspect they are us.
+
+Not what we will become. Us, now. Standing down there, looking up at the deck, waiting for someone to come and see them.
+
+Sunday
+I am going to take the lift up to 54 and open the safe. I do not know which of us I mean to use it on."
+display_name = "DIARY"
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+shape = SubResource("BoxShape3D_doc")
+
+[node name="Model" parent="." instance=ExtResource("2_model")]

@@ -1,0 +1,33 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/pickups/document.gd" id="1_doc"]
+[ext_resource type="PackedScene" path="res://assets/models/terminal.glb" id="2_model"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_doc"]
+size = Vector3(0.45, 0.4, 0.6)
+
+[node name="Greeting" type="StaticBody3D"]
+collision_layer = 16
+collision_mask = 0
+script = ExtResource("1_doc")
+title = "FAITHFUL OS — WELCOME BACK"
+text = "FAITHFUL OS 4.1 · TOWER 9 · FLOOR 0
+
+Good evening, {NAME}.
+
+We have kept your desk exactly as you left it. Your badge is still valid. Your confession is on file and has been read.
+
+You have 1 unread message:
+FROM: Records of Conduct, floor -110
+\"Please come down to the observation deck when you are able. There is something we would like you to see.\"
+
+The lift is to your right. The stairs are closed for your safety.
+
+Every soul is a work in progress."
+display_name = "TERMINAL"
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
+shape = SubResource("BoxShape3D_doc")
+
+[node name="Model" parent="." instance=ExtResource("2_model")]
