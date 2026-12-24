@@ -1,0 +1,42 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/pickups/document.gd" id="1_doc"]
+[ext_resource type="PackedScene" path="res://assets/models/clipping.glb" id="2_model"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_doc"]
+size = Vector3(0.3, 0.08, 0.38)
+
+[node name="AgentReport" type="StaticBody3D"]
+collision_layer = 16
+collision_mask = 0
+script = ExtResource("1_doc")
+title = "FIELD REPORT — THE AGENT, 1972"
+text = "FOUNDATION FIELD REPORT · AGENT ███████ · 1972
+Recovered loose, typed on the back of a gate log. Pages out of order.
+
+They told us it was a door. It is a lock. The disc is the key, and a key has to be held in the lock by someone, or the lock opens.
+
+The pillar turns. I have counted the turns. Then I stopped counting.
+
+There are more of them every time I look up. They do not come close. They stand round the pillar in rings, facing it, the way you stand at a graveside. I asked one what it was waiting for. It looked at me the way you look at the last bus.
+
+They're immortal, but they don't want to be.
+
+The terminal counts them. CLEAN: nobody. UNCLEAN: everybody. LOST: the ones who came through after the doors were closed. Some of the LOST are ours. I have seen the harnesses.
+
+The terminal offers three words. I have tried one of them. I am writing this from inside the stone. It does not hurt. That is the worst of it. I can see the room. I can see them.
+
+If you are reading this you came down the machine room on a cable, and there is somebody up there reeling, and you can still go home. Go home.
+
+Or put the disc where I put mine, and let me go.
+
+Or if you have Tears, if they gave you Tears, enough for all of them,
+
+let me sleep now, please. let. me. slee"
+display_name = "REPORT"
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.03, 0)
+shape = SubResource("BoxShape3D_doc")
+
+[node name="Model" parent="." instance=ExtResource("2_model")]

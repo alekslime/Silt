@@ -7,7 +7,8 @@ const TESTS := [
 	{"key": KEY_2, "name": "GREEN", "note": "Test log 093-Green", "scene": "res://scenes/green/green_world.tscn"},
 	{"key": KEY_3, "name": "VIOLET", "note": "Test log 093-Violet", "scene": "res://scenes/violet/violet_world.tscn"},
 	{"key": KEY_4, "name": "YELLOW", "note": "Test log 093-Yellow", "scene": "res://scenes/yellow/yellow_world.tscn"},
-	{"key": KEY_5, "name": "AMBER", "note": "Unlisted. Disc recovered from the Basilica site", "scene": "res://scenes/amber/amber_world.tscn"},
+	{"key": KEY_5, "name": "RED", "note": "Test log 093-Red · the finale", "scene": "res://scenes/red/red_world.tscn"},
+	{"key": KEY_6, "name": "AMBER", "note": "Unlisted. Disc recovered from the Basilica site", "scene": "res://scenes/amber/amber_world.tscn"},
 ]
 
 func _ready() -> void:

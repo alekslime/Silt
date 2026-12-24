@@ -1,0 +1,628 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scenes/red/red_world.gd" id="1"]
+[ext_resource type="Shader" path="res://shaders/ps1_post.gdshader" id="2"]
+[ext_resource type="Material" path="res://materials/red_stone.tres" id="3"]
+[ext_resource type="Material" path="res://materials/red_floor.tres" id="4"]
+[ext_resource type="Material" path="res://materials/red_metal.tres" id="5"]
+[ext_resource type="PackedScene" path="res://scenes/mirror/mirror.tscn" id="6"]
+[ext_resource type="PackedScene" path="res://scenes/player/player.tscn" id="7"]
+[ext_resource type="Script" path="res://scenes/tether/tether.gd" id="8"]
+[ext_resource type="PackedScene" path="res://scenes/ui/hud.tscn" id="9"]
+[ext_resource type="Script" path="res://scenes/unclean/unclean_director.gd" id="10"]
+[ext_resource type="PackedScene" path="res://scenes/unclean/crowd.tscn" id="11"]
+[ext_resource type="Script" path="res://scripts/interact/relay.gd" id="12"]
+[ext_resource type="Script" path="res://scenes/red/gate.gd" id="13"]
+[ext_resource type="Script" path="res://scenes/red/agent_body.gd" id="14"]
+[ext_resource type="Script" path="res://scenes/red/disc_wall.gd" id="15"]
+[ext_resource type="PackedScene" path="res://assets/models/gate_pillar.glb" id="16"]
+[ext_resource type="PackedScene" path="res://assets/models/gate_console.glb" id="17"]
+[ext_resource type="PackedScene" path="res://assets/models/machine_block.glb" id="18"]
+[ext_resource type="PackedScene" path="res://assets/models/pipe_run.glb" id="19"]
+[ext_resource type="PackedScene" path="res://assets/models/office_desk.glb" id="20"]
+[ext_resource type="PackedScene" path="res://assets/models/watcher.glb" id="21"]
+[ext_resource type="Material" path="res://materials/figure_skin.tres" id="22"]
+[ext_resource type="PackedScene" path="res://scenes/red/agent_report_document.tscn" id="23"]
+[ext_resource type="Script" path="res://scripts/fx/flicker.gd" id="24"]
+[ext_resource type="AudioStream" path="res://assets/audio/pillar_grind.wav" id="25"]
+[ext_resource type="AudioStream" path="res://assets/audio/gate_drone.wav" id="26"]
+[ext_resource type="AudioStream" path="res://assets/audio/terminal_beep.wav" id="27"]
+[ext_resource type="AudioStream" path="res://assets/audio/seal_boom.wav" id="28"]
+[ext_resource type="AudioStream" path="res://assets/audio/sigh.wav" id="29"]
+[ext_resource type="AudioStream" path="res://assets/audio/hum_loop.wav" id="30"]
+
+[sub_resource type="ShaderMaterial" id="post"]
+shader = ExtResource("2")
+shader_parameter/color_levels = 32.0
+shader_parameter/dither_strength = 1.0
+shader_parameter/vignette = 0.6
+shader_parameter/grain = 0.07
+shader_parameter/chroma_split = 0.003
+shader_parameter/tint = Vector3(1.15, 0.82, 0.78)
+shader_parameter/signal_loss = 0.0
+
+[sub_resource type="Environment" id="env"]
+background_mode = 1
+background_color = Color(0.02, 0.0, 0.0, 1)
+ambient_light_source = 2
+ambient_light_color = Color(0.6, 0.22, 0.16, 1)
+ambient_light_energy = 0.3
+tonemap_mode = 2
+fog_enabled = true
+fog_light_color = Color(0.18, 0.03, 0.02, 1)
+fog_density = 0.014
+fog_height = 30.0
+fog_height_density = 0.02
+
+[sub_resource type="NavigationMesh" id="navmesh"]
+cell_size = 0.25
+
+[sub_resource type="CylinderShape3D" id="pillar_col"]
+radius = 5.05
+height = 160.0
+
+[sub_resource type="CapsuleShape3D" id="agent_col"]
+radius = 0.32
+height = 1.9
+
+[sub_resource type="BoxShape3D" id="socket"]
+size = Vector3(0.4, 0.4, 0.3)
+
+[sub_resource type="CylinderMesh" id="socket_mesh"]
+top_radius = 0.12
+bottom_radius = 0.12
+height = 0.04
+radial_segments = 12
+rings = 1
+
+[sub_resource type="StandardMaterial3D" id="socket_mat"]
+albedo_color = Color(0.03, 0.0, 0.0, 1)
+roughness = 0.4
+
+[sub_resource type="BoxShape3D" id="screen"]
+size = Vector3(0.44, 0.34, 0.08)
+
+[sub_resource type="BoxShape3D" id="key"]
+size = Vector3(0.18, 0.1, 0.16)
+
+[node name="RedWorld" type="Node"]
+script = ExtResource("1")
+bake_navigation = false
+view_distance = 220.0
+intro_prompt = "WASD move · SHIFT sprint · F light · E use · Q switch weapon · hold R to reel in"
+
+[node name="View" type="SubViewportContainer" parent="."]
+texture_filter = 1
+material = SubResource("post")
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+grow_horizontal = 2
+grow_vertical = 2
+mouse_filter = 2
+stretch = true
+stretch_shrink = 3
+
+[node name="SubViewport" type="SubViewport" parent="View"]
+handle_input_locally = false
+audio_listener_enable_3d = true
+size = Vector2i(426, 240)
+render_target_update_mode = 4
+
+[node name="World" type="Node3D" parent="View/SubViewport"]
+
+[node name="WorldEnvironment" type="WorldEnvironment" parent="View/SubViewport/World"]
+environment = SubResource("env")
+
+[node name="Navigation" type="NavigationRegion3D" parent="View/SubViewport/World"]
+unique_name_in_owner = true
+navigation_mesh = SubResource("navmesh")
+
+[node name="MachineRoom" type="CSGCombiner3D" parent="View/SubViewport/World"]
+use_collision = true
+
+[node name="Solid" type="CSGBox3D" parent="View/SubViewport/World/MachineRoom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.75, -24)
+size = Vector3(12, 6.5, 56.0)
+material = ExtResource("5")
+
+[node name="Room" type="CSGBox3D" parent="View/SubViewport/World/MachineRoom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.5, -2.5)
+size = Vector3(10, 5, 11)
+operation = 2
+material = ExtResource("5")
+
+[node name="Corridor" type="CSGBox3D" parent="View/SubViewport/World/MachineRoom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.25, -30.5)
+size = Vector3(5, 4.5, 45.0)
+operation = 2
+material = ExtResource("5")
+
+[node name="Floor" type="CSGBox3D" parent="View/SubViewport/World/MachineRoom"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.01, -24.5)
+size = Vector3(11.8, 0.02, 55)
+material = ExtResource("4")
+
+[node name="Machine1" parent="View/SubViewport/World" instance=ExtResource("18")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -3.9, 0, 1.5)
+
+[node name="Machine2" parent="View/SubViewport/World" instance=ExtResource("18")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.9, 0, 1.5)
+
+[node name="Machine3" parent="View/SubViewport/World" instance=ExtResource("18")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -3.9, 0, -5)
+
+[node name="Machine4" parent="View/SubViewport/World" instance=ExtResource("18")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 3.9, 0, -5)
+
+[node name="Machine5" parent="View/SubViewport/World" instance=ExtResource("18")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.95, 0, -13)
+
+[node name="Machine6" parent="View/SubViewport/World" instance=ExtResource("18")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.95, 0, -18)
+
+[node name="Machine7" parent="View/SubViewport/World" instance=ExtResource("18")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.95, 0, -23)
+
+[node name="Machine8" parent="View/SubViewport/World" instance=ExtResource("18")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.95, 0, -36)
+
+[node name="Machine9" parent="View/SubViewport/World" instance=ExtResource("18")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.95, 0, -41)
+
+[node name="Machine10" parent="View/SubViewport/World" instance=ExtResource("18")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.95, 0, -46)
+
+[node name="ReportDesk" parent="View/SubViewport/World" instance=ExtResource("20")]
+transform = Transform3D(0, 0, -1, 0, 1, 0, 1, 0, 0, 1.7, 0, -29.5)
+
+[node name="AgentReport" parent="View/SubViewport/World" instance=ExtResource("23")]
+transform = Transform3D(0.173648, 0, -0.984808, 0, 1, 0, 0.984808, 0, 0.173648, 1.6, 0.76, -29.6)
+
+[node name="PipesL1" parent="View/SubViewport/World" instance=ExtResource("19")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.4, 4.05, -10)
+
+[node name="PipesR1" parent="View/SubViewport/World" instance=ExtResource("19")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 1.4, 4.05, -10)
+
+[node name="PipesL2" parent="View/SubViewport/World" instance=ExtResource("19")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.4, 4.05, -18)
+
+[node name="PipesR2" parent="View/SubViewport/World" instance=ExtResource("19")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 1.4, 4.05, -18)
+
+[node name="PipesL3" parent="View/SubViewport/World" instance=ExtResource("19")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.4, 4.05, -26)
+
+[node name="PipesR3" parent="View/SubViewport/World" instance=ExtResource("19")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 1.4, 4.05, -26)
+
+[node name="PipesL4" parent="View/SubViewport/World" instance=ExtResource("19")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.4, 4.05, -34)
+
+[node name="PipesR4" parent="View/SubViewport/World" instance=ExtResource("19")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 1.4, 4.05, -34)
+
+[node name="PipesL5" parent="View/SubViewport/World" instance=ExtResource("19")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.4, 4.05, -42)
+
+[node name="PipesR5" parent="View/SubViewport/World" instance=ExtResource("19")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 1.4, 4.05, -42)
+
+[node name="PipesL6" parent="View/SubViewport/World" instance=ExtResource("19")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, -1.4, 4.05, -50)
+
+[node name="PipesR6" parent="View/SubViewport/World" instance=ExtResource("19")]
+transform = Transform3D(0, 0, 1, 0, 1, 0, -1, 0, 0, 1.4, 4.05, -50)
+
+[node name="CorridorLight1" type="OmniLight3D" parent="View/SubViewport/World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 4.2, -1)
+light_color = Color(1, 0.3, 0.15, 1)
+light_energy = 0.9
+omni_range = 8.0
+
+[node name="CorridorLight2" type="OmniLight3D" parent="View/SubViewport/World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.6, -10)
+light_color = Color(1, 0.3, 0.15, 1)
+light_energy = 0.9
+omni_range = 8.0
+
+[node name="CorridorLight3" type="OmniLight3D" parent="View/SubViewport/World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.6, -19)
+light_color = Color(1, 0.3, 0.15, 1)
+light_energy = 0.9
+omni_range = 8.0
+script = ExtResource("24")
+base_energy = 0.9
+dropout_chance = 0.03
+
+[node name="CorridorLight4" type="OmniLight3D" parent="View/SubViewport/World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.6, -28)
+light_color = Color(1, 0.3, 0.15, 1)
+light_energy = 0.9
+omni_range = 8.0
+
+[node name="CorridorLight5" type="OmniLight3D" parent="View/SubViewport/World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.6, -37)
+light_color = Color(1, 0.3, 0.15, 1)
+light_energy = 0.9
+omni_range = 8.0
+script = ExtResource("24")
+base_energy = 0.9
+dropout_chance = 0.03
+
+[node name="CorridorLight6" type="OmniLight3D" parent="View/SubViewport/World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.6, -46)
+light_color = Color(1, 0.3, 0.15, 1)
+light_energy = 0.9
+omni_range = 8.0
+
+[node name="MachineHum" type="AudioStreamPlayer3D" parent="View/SubViewport/World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2, -20)
+stream = ExtResource("30")
+volume_db = -6.0
+autoplay = true
+max_distance = 40.0
+
+[node name="Chamber" type="CSGCombiner3D" parent="View/SubViewport/World"]
+use_collision = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -92)
+
+[node name="Wall" type="CSGCylinder3D" parent="View/SubViewport/World/Chamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 60, 0)
+radius = 40.6
+height = 120.0
+sides = 48
+material = ExtResource("3")
+
+[node name="Hollow" type="CSGCylinder3D" parent="View/SubViewport/World/Chamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 60, 0)
+radius = 40.0
+height = 122.0
+sides = 48
+operation = 2
+material = ExtResource("3")
+
+[node name="ChamberFloor" type="CSGCylinder3D" parent="View/SubViewport/World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.5, -92)
+radius = 41.0
+height = 1.0
+sides = 48
+material = ExtResource("4")
+use_collision = true
+
+[node name="Doorway" type="CSGBox3D" parent="View/SubViewport/World/Chamber"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 2.25, 40)
+size = Vector3(5, 4.5, 3.0)
+operation = 2
+material = ExtResource("3")
+
+[node name="DiscWall" type="MultiMeshInstance3D" parent="View/SubViewport/World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -92)
+script = ExtResource("15")
+radius = 39.85
+gap_angle = 0.11
+gap_height = 6.5
+
+[node name="Gate" type="Node3D" parent="View/SubViewport/World"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -92)
+script = ExtResource("13")
+skin = ExtResource("22")
+
+[node name="Spin" type="Node3D" parent="View/SubViewport/World/Gate"]
+
+[node name="Pillar" parent="View/SubViewport/World/Gate/Spin" instance=ExtResource("16")]
+
+[node name="Agent" type="Node3D" parent="View/SubViewport/World/Gate/Spin"]
+transform = Transform3D(-1, 0, 0, 0, 1, 0, 0, 0, -1, 0, 0, 5.1)
+
+[node name="Model" parent="View/SubViewport/World/Gate/Spin/Agent" instance=ExtResource("21")]
+
+[node name="Sigh" type="AudioStreamPlayer3D" parent="View/SubViewport/World/Gate/Spin/Agent"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6, 0)
+stream = ExtResource("29")
+volume_db = 4.0
+
+[node name="AgentBody" type="StaticBody3D" parent="View/SubViewport/World/Gate/Spin"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.95, 5.12)
+collision_layer = 4
+collision_mask = 0
+script = ExtResource("14")
+
+[node name="Shape" type="CollisionShape3D" parent="View/SubViewport/World/Gate/Spin/AgentBody"]
+shape = SubResource("agent_col")
+
+[node name="Socket" type="StaticBody3D" parent="View/SubViewport/World/Gate/Spin"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.35, 5.38)
+collision_layer = 16
+collision_mask = 0
+script = ExtResource("12")
+action = &"socket"
+
+[node name="Shape" type="CollisionShape3D" parent="View/SubViewport/World/Gate/Spin/Socket"]
+shape = SubResource("socket")
+
+[node name="Hollow" type="MeshInstance3D" parent="View/SubViewport/World/Gate/Spin"]
+transform = Transform3D(1, 0, 0, 0, 0, -1, 0, 1, 0, 0, 1.35, 5.33)
+mesh = SubResource("socket_mesh")
+material_override = SubResource("socket_mat")
+
+[node name="Collision" type="StaticBody3D" parent="View/SubViewport/World/Gate"]
+
+[node name="Shape" type="CollisionShape3D" parent="View/SubViewport/World/Gate/Collision"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 80, 0)
+shape = SubResource("pillar_col")
+
+[node name="Grind" type="AudioStreamPlayer3D" parent="View/SubViewport/World/Gate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 0)
+stream = ExtResource("25")
+autoplay = true
+unit_size = 18.0
+max_distance = 140.0
+
+[node name="Boom" type="AudioStreamPlayer3D" parent="View/SubViewport/World/Gate"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3, 5)
+stream = ExtResource("28")
+volume_db = 6.0
+unit_size = 30.0
+max_distance = 200.0
+
+[node name="Console" type="Node3D" parent="View/SubViewport/World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -85)
+
+[node name="Model" parent="View/SubViewport/World/Console" instance=ExtResource("17")]
+
+[node name="Screen" type="Label3D" parent="View/SubViewport/World/Console"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.42, 0.118)
+pixel_size = 0.0011
+font_size = 40
+outline_size = 0
+modulate = Color(1, 0.42, 0.25, 1)
+text = "FAITHFUL OS"
+
+[node name="ScreenRelay" type="StaticBody3D" parent="View/SubViewport/World/Console"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.42, 0.12)
+collision_layer = 16
+collision_mask = 0
+script = ExtResource("12")
+action = &"screen"
+
+[node name="Shape" type="CollisionShape3D" parent="View/SubViewport/World/Console/ScreenRelay"]
+shape = SubResource("screen")
+
+[node name="KeySeal" type="StaticBody3D" parent="View/SubViewport/World/Console"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.25, 1.13, 0.22)
+collision_layer = 16
+collision_mask = 0
+script = ExtResource("12")
+action = &"seal"
+
+[node name="Shape" type="CollisionShape3D" parent="View/SubViewport/World/Console/KeySeal"]
+shape = SubResource("key")
+
+[node name="Label" type="Label3D" parent="View/SubViewport/World/Console/KeySeal"]
+transform = Transform3D(1, 0, 0, 0, 0.207912, 0.978148, 0, -0.978148, 0.207912, 0, 0.04, 0)
+text = "SEAL"
+pixel_size = 0.0009
+font_size = 36
+outline_size = 0
+modulate = Color(0.2, 0.06, 0.04, 1)
+
+[node name="KeyReturn" type="StaticBody3D" parent="View/SubViewport/World/Console"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.13, 0.22)
+collision_layer = 16
+collision_mask = 0
+script = ExtResource("12")
+action = &"return"
+
+[node name="Shape" type="CollisionShape3D" parent="View/SubViewport/World/Console/KeyReturn"]
+shape = SubResource("key")
+
+[node name="Label" type="Label3D" parent="View/SubViewport/World/Console/KeyReturn"]
+transform = Transform3D(1, 0, 0, 0, 0.207912, 0.978148, 0, -0.978148, 0.207912, 0, 0.04, 0)
+text = "RETURN"
+pixel_size = 0.0009
+font_size = 36
+outline_size = 0
+modulate = Color(0.2, 0.06, 0.04, 1)
+
+[node name="KeyRelease" type="StaticBody3D" parent="View/SubViewport/World/Console"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.25, 1.13, 0.22)
+collision_layer = 16
+collision_mask = 0
+script = ExtResource("12")
+action = &"release"
+
+[node name="Shape" type="CollisionShape3D" parent="View/SubViewport/World/Console/KeyRelease"]
+shape = SubResource("key")
+
+[node name="Label" type="Label3D" parent="View/SubViewport/World/Console/KeyRelease"]
+transform = Transform3D(1, 0, 0, 0, 0.207912, 0.978148, 0, -0.978148, 0.207912, 0, 0.04, 0)
+text = "RELEASE"
+pixel_size = 0.0009
+font_size = 36
+outline_size = 0
+modulate = Color(0.2, 0.06, 0.04, 1)
+
+[node name="Beep" type="AudioStreamPlayer3D" parent="View/SubViewport/World/Console"]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.4, 0)
+stream = ExtResource("27")
+
+[node name="ConsoleLight" type="OmniLight3D" parent="View/SubViewport/World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.2, -83.5)
+light_color = Color(1, 0.45, 0.3, 1)
+light_energy = 0.9
+omni_range = 7.0
+
+[node name="ChamberLight1" type="OmniLight3D" parent="View/SubViewport/World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.3828, 16, -65.6725)
+light_color = Color(1, 0.22, 0.12, 1)
+light_energy = 2.2
+omni_range = 42.0
+omni_attenuation = 0.7
+
+[node name="ChamberLight2" type="OmniLight3D" parent="View/SubViewport/World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29.9916, 16, -91.2921)
+light_color = Color(1, 0.22, 0.12, 1)
+light_energy = 2.2
+omni_range = 42.0
+omni_attenuation = 0.7
+
+[node name="ChamberLight3" type="OmniLight3D" parent="View/SubViewport/World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.6089, 16, -117.62)
+light_color = Color(1, 0.22, 0.12, 1)
+light_energy = 2.2
+omni_range = 42.0
+omni_attenuation = 0.7
+
+[node name="ChamberLight4" type="OmniLight3D" parent="View/SubViewport/World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -14.3828, 16, -118.327)
+light_color = Color(1, 0.22, 0.12, 1)
+light_energy = 2.2
+omni_range = 42.0
+omni_attenuation = 0.7
+
+[node name="ChamberLight5" type="OmniLight3D" parent="View/SubViewport/World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -29.9916, 16, -92.7079)
+light_color = Color(1, 0.22, 0.12, 1)
+light_energy = 2.2
+omni_range = 42.0
+omni_attenuation = 0.7
+
+[node name="ChamberLight6" type="OmniLight3D" parent="View/SubViewport/World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -15.6089, 16, -66.3804)
+light_color = Color(1, 0.22, 0.12, 1)
+light_energy = 2.2
+omni_range = 42.0
+omni_attenuation = 0.7
+
+[node name="PillarLight1" type="OmniLight3D" parent="View/SubViewport/World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.3033, 0.6, -86.6967)
+light_color = Color(1, 0.3, 0.15, 1)
+light_energy = 1.4
+omni_range = 9.0
+
+[node name="PillarLight2" type="OmniLight3D" parent="View/SubViewport/World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.3033, 0.6, -97.3033)
+light_color = Color(1, 0.3, 0.15, 1)
+light_energy = 1.4
+omni_range = 9.0
+
+[node name="PillarLight3" type="OmniLight3D" parent="View/SubViewport/World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.3033, 0.6, -97.3033)
+light_color = Color(1, 0.3, 0.15, 1)
+light_energy = 1.4
+omni_range = 9.0
+
+[node name="PillarLight4" type="OmniLight3D" parent="View/SubViewport/World"]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -5.3033, 0.6, -86.6967)
+light_color = Color(1, 0.3, 0.15, 1)
+light_energy = 1.4
+omni_range = 9.0
+
+[node name="Ring1" parent="View/SubViewport/World" instance=ExtResource("11")]
+unique_name_in_owner = true
+capacity = 200
+los_checks_per_frame = 4
+sight_distance = 40.0
+face_point = Vector3(0.0, 0, -92.0)
+
+[node name="Ring2" parent="View/SubViewport/World" instance=ExtResource("11")]
+unique_name_in_owner = true
+capacity = 200
+los_checks_per_frame = 4
+sight_distance = 40.0
+face_point = Vector3(0.0, 0, -92.0)
+
+[node name="Ring3" parent="View/SubViewport/World" instance=ExtResource("11")]
+unique_name_in_owner = true
+capacity = 200
+los_checks_per_frame = 4
+sight_distance = 40.0
+face_point = Vector3(0.0, 0, -92.0)
+
+[node name="Ring4" parent="View/SubViewport/World" instance=ExtResource("11")]
+unique_name_in_owner = true
+capacity = 200
+los_checks_per_frame = 4
+sight_distance = 40.0
+face_point = Vector3(0.0, 0, -92.0)
+
+[node name="Ring5" parent="View/SubViewport/World" instance=ExtResource("11")]
+unique_name_in_owner = true
+capacity = 200
+los_checks_per_frame = 4
+sight_distance = 40.0
+face_point = Vector3(0.0, 0, -92.0)
+
+[node name="Ring6" parent="View/SubViewport/World" instance=ExtResource("11")]
+unique_name_in_owner = true
+capacity = 200
+los_checks_per_frame = 4
+sight_distance = 40.0
+face_point = Vector3(0.0, 0, -92.0)
+
+[node name="Ring7" parent="View/SubViewport/World" instance=ExtResource("11")]
+unique_name_in_owner = true
+capacity = 200
+los_checks_per_frame = 4
+sight_distance = 40.0
+face_point = Vector3(0.0, 0, -92.0)
+
+[node name="Ring8" parent="View/SubViewport/World" instance=ExtResource("11")]
+unique_name_in_owner = true
+capacity = 200
+los_checks_per_frame = 4
+sight_distance = 40.0
+face_point = Vector3(0.0, 0, -92.0)
+
+[node name="Ring9" parent="View/SubViewport/World" instance=ExtResource("11")]
+unique_name_in_owner = true
+capacity = 200
+los_checks_per_frame = 4
+sight_distance = 40.0
+face_point = Vector3(0.0, 0, -92.0)
+
+[node name="Ring10" parent="View/SubViewport/World" instance=ExtResource("11")]
+unique_name_in_owner = true
+capacity = 200
+los_checks_per_frame = 4
+sight_distance = 40.0
+face_point = Vector3(0.0, 0, -92.0)
+
+[node name="Ring11" parent="View/SubViewport/World" instance=ExtResource("11")]
+unique_name_in_owner = true
+capacity = 200
+los_checks_per_frame = 4
+sight_distance = 40.0
+face_point = Vector3(0.0, 0, -92.0)
+
+[node name="Mirror" parent="View/SubViewport/World" instance=ExtResource("6")]
+
+[node name="Player" parent="View/SubViewport/World" instance=ExtResource("7")]
+unique_name_in_owner = true
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0, -2.5)
+
+[node name="Tether" type="Node3D" parent="View/SubViewport/World"]
+unique_name_in_owner = true
+script = ExtResource("8")
+player_path = NodePath("../Player")
+anchor_path = NodePath("../Mirror/Anchor")
+
+[node name="Director" type="Node3D" parent="View/SubViewport/World"]
+unique_name_in_owner = true
+script = ExtResource("10")
+player_path = NodePath("../Player")
+enabled = false
+start_count = 0
+
+[node name="Drone" type="AudioStreamPlayer" parent="."]
+stream = ExtResource("26")
+volume_db = -14.0
+autoplay = true
+
+[node name="HUD" parent="." instance=ExtResource("9")]
