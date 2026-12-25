@@ -18,6 +18,7 @@ const ACTIONS := {
 	"debug_tug": [KEY_T],
 	"switch_weapon": [KEY_Q],
 	"cut": [KEY_C],
+	"radio": [KEY_V],
 }
 
 const MOUSE_ACTIONS := {
