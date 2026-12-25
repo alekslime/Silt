@@ -68,6 +68,12 @@ func _run() -> void:
 	_check("HUD names the place", world.hud.world_name == "HALLOWAY")
 	_check("not clipped in, the haul refuses", not tether.enabled)
 	_check("the gate is shut", not world.gate_block.disabled)
+	_check("not harnessed before clipping in", not player.harnessed)
+	_check("no gun", not player.equipment.has_pistol)
+	var eq := player.equipment
+	eq.collect(world.get_node("View/SubViewport/World/FlareBox"))
+	eq.collect(world.get_node("View/SubViewport/World/LineKnife"))
+	_check("flares and the knife from the table", eq.flares == 3 and eq.has_knife, "%d flares" % eq.flares)
 
 	# Walk to the gate without clipping in: the fence stops you.
 	await _walk([Vector2(0, 15.5), Vector2(0, 9.0)], 6.0)
@@ -108,7 +114,8 @@ func _run() -> void:
 	Input.action_release("move_back")
 	await _frames(30)
 	_check("reached the bottom", world.reached_bottom, "y %.2f" % player.global_position.y)
-	_check("Dez called the depth", _heard("Ten metres") and _heard("Fifty metres"), str(heard))
+	var calls := heard.filter(func(t: String) -> bool: return t.ends_with("metres."))
+	_check("Dez called the depth", calls.size() >= 3 and _heard("Fifty metres"), str(calls))
 	_check("the winch ran while lowering", true)
 	var rope_down := tether.length
 	_check("the rope paid out", rope_down > 55.0, "%.1f m" % rope_down)

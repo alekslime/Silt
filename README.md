@@ -16,27 +16,28 @@ Open the folder in Godot 4.7 and press F5, or:
 godot --path .
 ```
 
-The game opens on the title screen: **Descend** lists the four descents. Only the first, **The Throat** (`scenes/throat/throat.tscn`), is in so far, and only its topside and winch: clip in at the winch, walk out on the catwalk, step off, lower sixty metres, then hold R and keep still while Dez hauls you back up. **Test worlds (old build)** opens the earlier SCP-093 worlds (press 1–6 there; Esc returns to the title): the Blue world (`scenes/blue/blue_world.tscn`), the Green world (`scenes/green/green_world.tscn`), the Violet world (`scenes/violet/violet_world.tscn`), the Yellow world (`scenes/yellow/yellow_world.tscn`), the Red world (`scenes/red/red_world.tscn`) and the Amber world (`scenes/amber/amber_world.tscn`). The gray-box test room (`scenes/levels/test_room.tscn`) is still there for trying the systems out.
+The game opens on the title screen: **Descend** lists the four descents. Only the first, **The Throat** (`scenes/throat/throat.tscn`), is in so far, and only its topside and winch: take the flares and the line knife from the camp table, clip in at the winch, walk out on the catwalk, step off, lower sixty metres, then hold R and keep still while Dez hauls you back up. **Test worlds (old build)** opens the earlier SCP-093 worlds (press 1–6 there; Esc returns to the title): the Blue world (`scenes/blue/blue_world.tscn`), the Green world (`scenes/green/green_world.tscn`), the Violet world (`scenes/violet/violet_world.tscn`), the Yellow world (`scenes/yellow/yellow_world.tscn`), the Red world (`scenes/red/red_world.tscn`) and the Amber world (`scenes/amber/amber_world.tscn`). The gray-box test room (`scenes/levels/test_room.tscn`) is still there for trying the systems out.
 
 | Key | Action |
 |---|---|
 | WASD / arrows | Move |
 | Shift | Sprint (limited by breath) |
 | F | Wrist light on/off (battery drains) |
-| Left mouse | Fire the pistol (24 rounds, no refills) or the Tears revolver |
+| Left mouse | Strike and throw a flare: everything in its light is held still until it burns out. In the old worlds: fire the pistol or the Tears revolver |
 | Q | Switch between the pistol and the Tears revolver (once you have it) |
 | Right mouse | Throw a bottle or can |
 | Left mouse (reading) | Turn the page |
 | E | Clip in at the winch; take, read or open what's under the crosshair, step into or out of a locker, take the rope and climb at the bottom of a shaft; mash it to cut free when held (needs the knife) |
 | S / Shift+S / W (in a shaft) | Lower / lower fast (costs breath) / climb |
 | R (hold, standing still) | The winch hauls you back up the rope, up shafts too. Moving stops it |
+| C (hold, with the knife) | Saw through the rope at the harness. There's no undoing it: nobody can haul you up after |
 | T | Debug: something tugs the cable |
 | Esc | Release the mouse; click to recapture |
 
 ## Layout
 
 ```
-scenes/player/   first-person controller, stamina, head bob, lagging wrist light; equipment (pistol, knife, interact)
+scenes/player/   first-person controller, stamina, head bob, lagging wrist light; equipment (flares, the line knife, throwing, interact; the old pistol)
 scenes/pickups/  things the subject can take (knife, bottles, cans) and thrown objects
 scenes/hiding/   hiding spots (the locker)
 scenes/tether/   the cable: corner wrapping, length limit, reel, tug, drawing
@@ -46,6 +47,7 @@ scenes/ui/       head-camera HUD and wrist gauge
 scenes/props/    doors (Watchers open unlocked ones)
 scenes/shaft/    shaft volumes: hang on the cable, lower and climb
 scenes/descent/  Descent base class: topside, clipping in, Dez's depth calls and haul count, the winch sounds
+scenes/flare/    flares: thrown, burning, holding every Still in their light
 scenes/radio/    the radio: Dez's lines as subtitles, squelch and static
 scenes/throat/   descent 1, the Throat
 scenes/blue/     the Blue world: story script, the figure, the crawler, the clipping
@@ -65,7 +67,7 @@ scripts/core/    input map (registered in code), screenshot helper
 assets/models/   exported models (.glb)
 assets/audio/    sound effects (.wav)
 assets/source/   Blender sources (ignored by Godot)
-tools/blender/   scripts that build models (make_topside.py, make_unclean.py, make_props.py, make_blue_world.py, make_green_world.py, make_violet_world.py, make_yellow_world.py, make_red_world.py, make_amber_world.py)
+tools/blender/   scripts that build models (make_topside.py, make_kit.py, make_unclean.py, make_props.py, make_blue_world.py, make_green_world.py, make_violet_world.py, make_yellow_world.py, make_red_world.py, make_amber_world.py)
 tools/levels/    level generators (gen_throat.py and topside.py, the topside every descent shares; gen_blue_world.py, gen_green_world.py, gen_violet_world.py, gen_yellow_world.py, gen_red_world.py, gen_amber_world.py; tscn.py writes the files)
 tools/audio/     script that synthesizes the sound effects
 tests/           automated tests, screenshot poses
@@ -156,6 +158,7 @@ Models and sound effects are built by scripts so they can be regenerated. The Un
 blender --background --python tools/blender/make_unclean.py -- /path/to/Ch36_nonPBR.fbx assets/models/watcher.glb assets/source/watcher.blend
 blender --background --python tools/blender/make_props.py -- assets/models assets/source
 blender --background --python tools/blender/make_topside.py -- assets/models assets/source
+blender --background --python tools/blender/make_kit.py -- assets/models assets/source
 blender --background --python tools/blender/make_blue_world.py -- assets/models assets/source
 blender --background --python tools/blender/make_green_world.py -- assets/models assets/source
 blender --background --python tools/blender/make_violet_world.py -- assets/models assets/source
@@ -169,6 +172,7 @@ python tools/audio/make_sfx.py assets/audio
 
 ```sh
 godot --headless --path . --fixed-fps 60 res://tests/throat_test.tscn
+godot --headless --path . --fixed-fps 60 res://tests/flare_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/tether_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/watcher_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/equipment_test.tscn
@@ -188,7 +192,7 @@ godot --path . --fixed-fps 60 res://tests/screenshot_pose.tscn -- --screenshot=/
 godot --path . --fixed-fps 60 res://tests/blue_shot.tscn -- --shot=tunnel --screenshot=/path/shot.png --frames=260
 ```
 
-`throat_shot` takes `--shot=start|camp|gate|catwalk|edge|down|up|bottom|mouth`; `blue_shot` takes `--shot=plain|back|hole|shaft|tunnel|room3|figure`; `green_shot` takes `--shot=road|farm|house|shelter|barn|scarecrow|crowd|crowdback`; `violet_shot` takes `--shot=avenue|tower|lobby|cab|ward|window|floor13|floor13lit|car|chase`; `yellow_shot` takes `--shot=washroom|office|deck|atrium|fourteen|safe|revolver|return`; `red_shot` takes `--shot=machine|corridor|doorway|chamber|up|rings|terminal|agent|release`; `amber_shot` takes `--shot=start|close|under|hand|steeple|storm|back`.
+`throat_shot` takes `--shot=start|camp|gate|catwalk|edge|down|up|bottom|mouth|flare|kit|knife`; `blue_shot` takes `--shot=plain|back|hole|shaft|tunnel|room3|figure`; `green_shot` takes `--shot=road|farm|house|shelter|barn|scarecrow|crowd|crowdback`; `violet_shot` takes `--shot=avenue|tower|lobby|cab|ward|window|floor13|floor13lit|car|chase`; `yellow_shot` takes `--shot=washroom|office|deck|atrium|fourteen|safe|revolver|return`; `red_shot` takes `--shot=machine|corridor|doorway|chamber|up|rings|terminal|agent|release`; `amber_shot` takes `--shot=start|close|under|hand|steeple|storm|back`.
 
 ## License
 

@@ -15,6 +15,9 @@ const SHOTS := {
 	"up": [Vector3(0, -12, 0.5), 0.0, 1.35],
 	"bottom": [Vector3(0, -60, 0.5), 0.0, -0.1],
 	"mouth": [Vector3(0.5, -60, -2.5), 0.2, -0.1],
+	"flare": [Vector3(0.5, -60, 1.5), 0.1, -0.15],
+	"kit": [Vector3(-3.4, 0, 18.3), 0.1, -0.75],
+	"knife": [Vector3(0.5, -60, 1.5), 0.1, -0.15],
 }
 
 var player: Player
@@ -35,8 +38,20 @@ func _pose() -> void:
 			shot = arg.trim_prefix("--shot=")
 	var s: Array = SHOTS[shot]
 	await world.ready_to_play
-	if shot in ["catwalk", "edge", "down", "up", "bottom", "mouth"]:
+	if shot in ["catwalk", "edge", "down", "up", "bottom", "mouth", "flare", "knife"]:
 		world.clip_in()
+	if shot == "flare":
+		var f := preload("res://scenes/flare/flare.tscn").instantiate() as Flare
+		world.get_node("View/SubViewport/World").add_child(f)
+		f.global_position = Vector3(0.2, -59.7, -3.0)
+		f.rotation = Vector3(0, 0.8, 0)
+		player.light_on = false
+	if shot == "knife":
+		player.equipment.has_knife = true
+		Input.action_press("cut")
+		await get_tree().create_timer(1.2).timeout
+		Input.action_release("cut")
+		Input.action_press("cut")
 	for i in 400:
 		player.global_position = s[0]
 		player.rotation.y = s[1]
