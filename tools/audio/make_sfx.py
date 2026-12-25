@@ -593,6 +593,55 @@ def rope_creak():
     return lowpass(out, 1800)
 
 
+def flare_strike():
+    """A road flare struck: a scrape on the cap, then it catches with a whoosh."""
+    n = int(RATE * 1.1)
+    scrape_n = int(RATE * 0.18)
+    scrape = [s * 0.7 * (0.5 + 0.5 * math.sin(TWO_PI_F(i / RATE, 60.0))) for i, s in enumerate(noise(scrape_n))]
+    out = scrape + [0.0] * (n - scrape_n)
+    hiss = lowpass(noise(n), 5000)
+    for i in range(scrape_n, n):
+        t = (i - scrape_n) / RATE
+        e = min(1.0, t / 0.05) * (0.45 + 0.55 * math.exp(-t / 0.15))
+        out[i] += hiss[i] * e * 0.8 + rng.uniform(-1, 1) * 0.3 * math.exp(-t / 0.03)
+    return out
+
+
+def flare_loop():
+    """3 s loop: a flare burning: a fierce hiss full of pops and spits."""
+    n = int(RATE * 3)
+    hiss = lowpass(noise(n), 6000)
+    out = [0.35 * h * (0.85 + 0.15 * math.sin(TWO_PI_F(i / RATE, 7.0))) for i, h in enumerate(hiss)]
+    for _ in range(70):
+        i0 = rng.randrange(0, n - 400)
+        amp = rng.uniform(0.2, 0.6)
+        for i in range(rng.randrange(30, 300)):
+            out[i0 + i] += amp * rng.uniform(-1, 1) * math.exp(-i / 80.0)
+    fade = int(RATE * 0.15)
+    for i in range(fade):
+        w = i / fade
+        out[i] = out[i] * w + out[n - fade + i] * (1 - w)
+    return out[:n - fade]
+
+
+def rope_cut():
+    """A knife sawing through a loaded rope: fibres popping, then it parts."""
+    n = int(RATE * 1.4)
+    out = [0.0] * n
+    for k in range(18):
+        i0 = int(RATE * (0.05 + k * 0.05 + rng.uniform(0, 0.03)))
+        amp = 0.25 + 0.03 * k
+        for i in range(int(RATE * 0.02)):
+            if i0 + i < n:
+                out[i0 + i] += amp * rng.uniform(-1, 1) * math.exp(-i / (RATE * 0.004))
+    part = int(RATE * 1.0)
+    twang = [0.6 * math.sin(TWO_PI_F(i / RATE, 95.0 - 40.0 * i / RATE)) * math.exp(-i / (RATE * 0.12)) for i in range(n - part)]
+    snap = [s * e for s, e in zip(noise(n - part), env(n - part, 0.001, 0.03))]
+    for i in range(n - part):
+        out[part + i] += twang[i] + snap[i]
+    return lowpass(out, 7000)
+
+
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "."
     os.makedirs(out, exist_ok=True)
@@ -613,5 +662,6 @@ if __name__ == "__main__":
                      ("terminal_beep", terminal_beep), ("seal_boom", seal_boom),
                      ("radio_squelch", radio_squelch), ("radio_static", radio_static),
                      ("generator_loop", generator_loop), ("winch_loop", winch_loop),
-                     ("harness_clip", harness_clip), ("rope_creak", rope_creak)]:
+                     ("harness_clip", harness_clip), ("rope_creak", rope_creak),
+                     ("flare_strike", flare_strike), ("flare_loop", flare_loop), ("rope_cut", rope_cut)]:
         write(os.path.join(out, f"{name}.wav"), fn())
