@@ -37,6 +37,17 @@ var player: Player
 var director: Node
 var observed := false
 var flare_held := false ## Caught in a burning flare's light: can't move, watched or not.
+## Hands on the rope: a Still that reaches the subject's rope while they're
+## away takes hold of it, and stands there holding it (Tether.can_be_held).
+## It lets go only when the subject comes back and looks it in the face.
+var holding_rope := false
+var rope_point := Vector3.ZERO
+@export var grab_reach := 0.9 ## From its hand to the rope.
+@export var grab_min_player_distance := 6.0 ## Only grabs while the subject is this far off.
+@export var release_distance := 3.5
+@export var release_look_time := 1.0
+var _rope_check := 0.0
+var _release_look := 0.0
 var down_time := 0.0 ## Seconds left on the floor after being shot.
 var alert_time := 0.0 ## Seconds left moving faster after a noise.
 var mode := Mode.CHASE
@@ -90,7 +101,64 @@ func flat_distance_to_player() -> float:
 
 
 ## Shot: falls backward and lies still for at least `seconds`.
+## Takes hold of the subject's rope if it's in reach. Returns whether it did.
+func try_grab_rope(force := false) -> bool:
+	var tether := get_tree().get_first_node_in_group(&"tether") as Tether
+	if tether == null or not tether.can_be_held or not tether.enabled or tether.cut or _down:
+		return false
+	if not force and flat_distance_to_player() < grab_min_player_distance:
+		return false
+	var hand := global_position + Vector3(0, 1.1, 0)
+	var c := tether.closest_on_rope(hand)
+	if not force and hand.distance_to(c) > grab_reach:
+		return false
+	holding_rope = true
+	rope_point = c
+	_release_look = 0.0
+	velocity = Vector3.ZERO
+	var face := Vector3(c.x, global_position.y, c.z)
+	if face.distance_to(global_position) > 0.05:
+		look_at(face)
+	tether.add_holder(self)
+	return true
+
+
+func let_go_of_rope() -> void:
+	if not holding_rope:
+		return
+	holding_rope = false
+	var tether := get_tree().get_first_node_in_group(&"tether") as Tether
+	if tether:
+		tether.release(self)
+	_rope_check = 4.0 # Not straight back onto it.
+
+
+## Holding on. Lets go when the subject is close and has it in the light
+## for `release_look_time`; or when the rope's gone.
+func _update_rope_hold(delta: float) -> void:
+	var tether := get_tree().get_first_node_in_group(&"tether") as Tether
+	if tether == null or tether.cut or not tether.holders.has(self):
+		holding_rope = false
+		return
+	var head := global_position + Vector3(0, 1.6, 0)
+	var close := player.camera.global_position.distance_to(head) < release_distance
+	var seen := not player.is_hidden() and player.camera.is_position_in_frustum(head) \
+			and (player.camera.global_position.distance_to(head) < close_sight or player.is_point_lit(head))
+	if close and seen:
+		_release_look += delta
+		if _release_look >= release_look_time:
+			let_go_of_rope()
+	else:
+		_release_look = maxf(_release_look - delta * 0.5, 0.0)
+
+
+func _exit_tree() -> void:
+	if holding_rope:
+		let_go_of_rope()
+
+
 func knock_down(seconds: float) -> void:
+	let_go_of_rope()
 	down_time = maxf(down_time, seconds)
 	if _down:
 		return
@@ -182,6 +250,16 @@ func _physics_process(delta: float) -> void:
 		if down_time == 0.0 and not observed:
 			_get_up()
 		return
+
+	if holding_rope:
+		_update_rope_hold(delta)
+		velocity = Vector3.ZERO
+		return
+	_rope_check -= delta
+	if _rope_check <= 0.0:
+		_rope_check = 0.5
+		if not observed:
+			try_grab_rope()
 
 	_update_mode(delta)
 	if observed:
