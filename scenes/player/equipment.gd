@@ -11,6 +11,12 @@ extends Node3D
 ## Fill the meter and you cut free: the Watchers holding you are shoved back
 ## and knocked down, and the hold resets.
 ##
+## Flares (left mouse, when there's no gun in hand): struck and thrown. A
+## burning flare holds every Still in its light (scenes/flare/flare.gd).
+##
+## Line knife (C, held): saws through the rope at the harness. It can't be
+## undone: nothing can haul you up after. Not while hanging on it.
+##
 ## Throw (right mouse): bottles and cans, up to `max_throwables` carried.
 ## Where one lands, nearby Watchers go to the noise instead of to you.
 ##
@@ -36,6 +42,10 @@ signal door_locked
 signal gave_rest
 signal switched(weapon: StringName)
 signal tears_refused(target: Node)
+signal flare_thrown(flare: Flare)
+signal no_flares
+signal rope_cut
+signal cut_refused(reason: String)
 
 @export_group("Pistol")
 @export var has_pistol := true
@@ -56,6 +66,15 @@ signal tears_refused(target: Node)
 @export var struggle_breath_cost := 0.35 ## Seconds of sprint per press.
 @export var shove_distance := 2.2
 @export var shove_down_seconds := 2.5
+
+@export_group("Flares")
+@export var flares := 0
+@export var max_flares := 6
+@export var flare_throw_speed := 9.0
+@export var flare_scene: PackedScene = preload("res://scenes/flare/flare.tscn")
+
+@export_group("Line knife")
+@export var cut_time := 2.2 ## Seconds of holding C to saw through the rope.
 
 @export_group("Throwing")
 @export var max_throwables := 3
@@ -78,6 +97,9 @@ var tears_rounds := 0 ## Rounds for the Tears revolver, found in the worlds.
 var reading := {} ## The document open on screen, if any ({title, text}).
 var documents: Array[Dictionary] = [] ## Everything read so far.
 var weapon := &"pistol" ## &"pistol" or &"revolver".
+var cutting := 0.0 ## 0..1 while sawing at the rope.
+var _cut_refused := false
+var _saw := 0.0
 
 @onready var view_pistol: Node3D = $ViewPistol
 @onready var view_knife: Node3D = $ViewKnife
@@ -88,6 +110,7 @@ var weapon := &"pistol" ## &"pistol" or &"revolver".
 @onready var snd_pickup: AudioStreamPlayer = $Pickup
 @onready var view_revolver: Node3D = $ViewRevolver
 @onready var snd_rail: AudioStreamPlayer = $RailShot
+@onready var snd_cut: AudioStreamPlayer = $RopeCut
 
 var _cooldown := 0.0
 var _pistol_rest: Transform3D
@@ -108,7 +131,7 @@ func _refresh_view() -> void:
 	var armed := not player.is_hidden()
 	view_pistol.visible = has_pistol and armed and weapon == &"pistol"
 	view_revolver.visible = has_revolver and armed and weapon == &"revolver"
-	view_knife.visible = has_knife and is_held()
+	view_knife.visible = has_knife and (is_held() or cutting > 0.0)
 
 
 ## True while the crowd has hold of the subject.
@@ -157,6 +180,7 @@ func _physics_process(delta: float) -> void:
 			player.enter_hiding(looking_at)
 		elif looking_at is Pickup:
 			collect(looking_at)
+	_update_cut(delta, hidden or not reading.is_empty() or held)
 	struggle = maxf(struggle - struggle_decay * (1.0 if held else 3.0) * delta, 0.0)
 	_refresh_view()
 
@@ -174,6 +198,9 @@ func switch_weapon() -> void:
 func try_fire() -> void:
 	if weapon == &"revolver" and has_revolver:
 		_fire_tears()
+		return
+	if not has_pistol:
+		try_flare()
 		return
 	if not has_pistol or _cooldown > 0.0:
 		return
@@ -282,6 +309,65 @@ func try_throw() -> Throwable:
 	return t
 
 
+# --- Flares ---------------------------------------------------------------
+
+## Strikes a flare and throws it where the subject is looking.
+func try_flare() -> Flare:
+	if _cooldown > 0.0:
+		return null
+	if flares <= 0:
+		no_flares.emit()
+		return null
+	_cooldown = 0.6
+	flares -= 1
+	var f := flare_scene.instantiate() as Flare
+	var cam := player.camera
+	var forward := -cam.global_basis.z
+	var world := player.get_parent()
+	world.add_child(f)
+	f.global_transform = Transform3D(cam.global_basis, cam.global_position + forward * 0.5 + cam.global_basis.x * 0.2)
+	f.linear_velocity = forward * flare_throw_speed + Vector3.UP * 1.2 + player.velocity
+	f.angular_velocity = cam.global_basis.x * randf_range(-6.0, -3.0)
+	flare_thrown.emit(f)
+	return f
+
+
+# --- Line knife -----------------------------------------------------------
+
+func _update_cut(delta: float, busy: bool) -> void:
+	if not Input.is_action_pressed("cut"):
+		_cut_refused = false
+		cutting = maxf(cutting - delta * 2.0, 0.0)
+		return
+	if busy or not has_knife:
+		return
+	var tether := get_tree().get_first_node_in_group(&"tether") as Tether
+	var refuse := ""
+	if tether == null or not tether.enabled:
+		refuse = "YOU'RE NOT ON THE ROPE"
+	elif tether.cut:
+		refuse = "THE ROPE IS ALREADY CUT"
+	elif player.is_rappelling():
+		refuse = "NOT WHILE YOU'RE HANGING ON IT"
+	if refuse != "":
+		if not _cut_refused:
+			_cut_refused = true
+			cutting = 0.0
+			cut_refused.emit(refuse)
+		return
+	cutting += delta / cut_time
+	_saw -= delta
+	if _saw <= 0.0:
+		_saw = 0.28
+		_knife_jab()
+	if cutting >= 1.0:
+		cutting = 0.0
+		_cut_refused = true # Don't start on nothing while C is still held.
+		snd_cut.play()
+		tether.cut_line()
+		rope_cut.emit()
+
+
 # --- Knife ----------------------------------------------------------------
 
 func _struggle_press() -> void:
@@ -361,8 +447,18 @@ func _read(doc: Document) -> void:
 
 func collect(p: Pickup) -> void:
 	match p.item:
-		&"knife":
+		&"knife", &"line_knife":
 			has_knife = true
+		&"flares":
+			if flares >= max_flares:
+				hands_full.emit()
+				return
+			flares = mini(flares + 3, max_flares)
+		&"flare":
+			if flares >= max_flares:
+				hands_full.emit()
+				return
+			flares += 1
 		&"pistol":
 			has_pistol = true
 		&"tears_round":

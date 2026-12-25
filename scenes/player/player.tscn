@@ -3,13 +3,14 @@
 [ext_resource type="Script" path="res://scenes/player/player.gd" id="1_player"]
 [ext_resource type="Script" path="res://scenes/player/equipment.gd" id="2_equipment"]
 [ext_resource type="PackedScene" path="res://assets/models/pistol.glb" id="3_pistol"]
-[ext_resource type="PackedScene" path="res://assets/models/knife.glb" id="4_knife"]
+[ext_resource type="PackedScene" path="res://assets/models/line_knife.glb" id="4_knife"]
 [ext_resource type="AudioStream" path="res://assets/audio/gunshot.wav" id="5_shot"]
 [ext_resource type="AudioStream" path="res://assets/audio/dry_click.wav" id="6_dry"]
 [ext_resource type="AudioStream" path="res://assets/audio/slash.wav" id="7_slash"]
 [ext_resource type="AudioStream" path="res://assets/audio/pickup.wav" id="8_pickup"]
 [ext_resource type="PackedScene" path="res://assets/models/revolver.glb" id="9_revolver"]
 [ext_resource type="AudioStream" path="res://assets/audio/rail_shot.wav" id="10_rail"]
+[ext_resource type="AudioStream" path="res://assets/audio/rope_cut.wav" id="11_cut"]
 
 [sub_resource type="CapsuleShape3D" id="CapsuleShape3D_body"]
 radius = 0.35
@@ -45,7 +46,7 @@ light_color = Color(1, 0.8, 0.5, 1)
 omni_range = 9.0
 
 [node name="ViewKnife" parent="Head/Camera3D/Equipment" instance=ExtResource("4_knife")]
-transform = Transform3D(0.9, 0, -0.44, 0, 1, 0, 0.44, 0, 0.9, -0.2, -0.2, -0.32)
+transform = Transform3D(-0.162, 1.075, -0.374, 1.056, 0.283, 0.355, 0.424, -0.293, -1.028, 0.15, -0.17, -0.42)
 
 [node name="ViewRevolver" parent="Head/Camera3D/Equipment" instance=ExtResource("9_revolver")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.15, -0.16, -0.36)
@@ -53,6 +54,9 @@ visible = false
 
 [node name="RailShot" type="AudioStreamPlayer" parent="Head/Camera3D/Equipment"]
 stream = ExtResource("10_rail")
+
+[node name="RopeCut" type="AudioStreamPlayer" parent="Head/Camera3D/Equipment"]
+stream = ExtResource("11_cut")
 
 [node name="Gunshot" type="AudioStreamPlayer" parent="Head/Camera3D/Equipment"]
 stream = ExtResource("5_shot")

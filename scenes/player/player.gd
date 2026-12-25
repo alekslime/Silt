@@ -44,6 +44,7 @@ var external_velocity := Vector3.ZERO
 var hiding: HidingSpot ## Set while inside a hiding spot.
 var vehicle: Node3D ## Set while driving; the vehicle carries the subject along.
 var shaft: ShaftZone ## Set while inside a shaft's volume.
+var harnessed := true ## On the rope: a shaft catches you. False before clipping in, and once it's cut.
 var rappelling := false
 var _rappel_armed := false
 var _trauma := 0.0 ## Camera shake, 0..1; decays. ## Movement keys count only after being let go once.
@@ -99,7 +100,7 @@ func _physics_process(delta: float) -> void:
 		_follow_flashlight(delta)
 		return
 
-	if shaft and not rappelling and not is_on_floor():
+	if shaft and harnessed and not rappelling and not is_on_floor():
 		start_rappel() # Stepped off the edge: the harness catches on the cable.
 	if rappelling:
 		_rappel(delta)
@@ -148,7 +149,7 @@ func start_rappel() -> void:
 
 ## At the bottom of a shaft, on the floor: can grab the cable and climb.
 func can_climb() -> bool:
-	return shaft != null and not rappelling and is_on_floor() and global_position.y < shaft.top_y - 1.0
+	return shaft != null and harnessed and not rappelling and is_on_floor() and global_position.y < shaft.top_y - 1.0
 
 
 func start_climb() -> void:

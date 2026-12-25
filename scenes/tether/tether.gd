@@ -21,6 +21,7 @@ signal returned ## The subject reached the mirror while being reeled.
 signal tugged(strength: float)
 signal limit_reached
 signal reel_refused(reason: String) ## R pressed while reeling can't happen (driving, up a tower).
+signal line_cut ## The subject cut the rope: nothing can haul them up now.
 
 enum ReelState { IDLE, CHARGING, BLOCKED, REELING }
 
@@ -46,6 +47,7 @@ enum ReelState { IDLE, CHARGING, BLOCKED, REELING }
 ## False in a world without the cable (Yellow): nothing is drawn, nothing
 ## holds the subject back, and the only way home is a mirror.
 @export var enabled := true
+@export var cut_message := "THE ROPE IS CUT — NOBODY CAN PULL YOU UP NOW"
 
 var player: Player
 var anchor: Node3D
@@ -56,6 +58,8 @@ var length := 0.0
 var reel_state := ReelState.IDLE
 var reel_charge := 0.0 ## 0..1 while CHARGING.
 var at_limit := false
+var cut := false ## Cut with the knife: the rope hangs where it was cut.
+var cut_end := Vector3.ZERO ## Where the cut end lies.
 
 var _normals: Array[Vector3] = [] # Bend axis at each point (zero for the anchor).
 var _prev_attach := Vector3.ZERO
@@ -116,7 +120,29 @@ func tug(strength := 4.0) -> void:
 	tugged.emit(strength)
 
 
+## Cuts the rope at the harness. The cut end drops to the floor and stays
+## there; the subject is free of the 300 metres, and of any way home.
+func cut_line() -> void:
+	if cut or not enabled:
+		return
+	if reel_state != ReelState.IDLE:
+		_stop_reel(&"cut")
+	cut = true
+	var a := attach_position()
+	var q := PhysicsRayQueryParameters3D.create(a, a + Vector3.DOWN * 50.0, collision_mask)
+	var hit := get_world_3d().direct_space_state.intersect_ray(q)
+	cut_end = hit.position + Vector3(0, 0.03, 0) if not hit.is_empty() else a
+	player.harnessed = false
+	player.external_control = false
+	_draw()
+	line_cut.emit()
+
+
 func _physics_process(delta: float) -> void:
+	if cut:
+		if Input.is_action_just_pressed("reel"):
+			reel_refused.emit(cut_message)
+		return
 	if not enabled:
 		if Input.is_action_just_pressed("reel"):
 			reel_refused.emit(disabled_message)
@@ -381,8 +407,11 @@ func _stop_reel(reason: StringName) -> void:
 func _draw() -> void:
 	_mesh.clear_surfaces()
 	var path := points.duplicate()
-	# The visible end hangs from the harness, a little below and behind the view.
-	path.append(player.global_position + Vector3(0, 0.85, 0) + player.global_basis.z * 0.25)
+	if cut:
+		path.append(cut_end) # Lying where it fell.
+	else:
+		# The visible end hangs from the harness, a little below and behind the view.
+		path.append(player.global_position + Vector3(0, 0.85, 0) + player.global_basis.z * 0.25)
 	_mesh.surface_begin(Mesh.PRIMITIVE_LINE_STRIP, _material)
 	for i in range(1, path.size()):
 		var from: Vector3 = path[i - 1]
