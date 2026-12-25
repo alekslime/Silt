@@ -31,6 +31,7 @@ The game opens on the title screen: **Descend** lists the four descents. Only th
 | S / Shift+S / W (in a shaft) | Lower / lower fast (costs breath) / climb |
 | R (hold, standing still) | The winch hauls you back up the rope, up shafts too. Moving stops it |
 | C (hold, with the knife) | Saw through the rope at the harness. There's no undoing it: nobody can haul you up after |
+| V | Key the radio: a click down the line to Dez (answers his check-ins) |
 | T | Debug: something tugs the cable |
 | Esc | Release the mouse; click to recapture |
 
@@ -40,7 +41,7 @@ The game opens on the title screen: **Descend** lists the four descents. Only th
 scenes/player/   first-person controller, stamina, head bob, lagging wrist light; equipment (flares, the line knife, throwing, interact; the old pistol)
 scenes/pickups/  things the subject can take (knife, bottles, cans) and thrown objects
 scenes/hiding/   hiding spots (the locker)
-scenes/tether/   the cable: corner wrapping, length limit, reel, tug, drawing
+scenes/tether/   the rope: corner wrapping, length limit, the haul, tugs, hands on the rope, cutting, drawing
 scenes/mirror/   mirror prop with the cable anchor
 scenes/unclean/  Watchers (move only when unseen) and the director (spawning, gathering)
 scenes/ui/       head-camera HUD and wrist gauge
@@ -48,7 +49,7 @@ scenes/props/    doors (Watchers open unlocked ones)
 scenes/shaft/    shaft volumes: hang on the cable, lower and climb
 scenes/descent/  Descent base class: topside, clipping in, Dez's depth calls and haul count, the winch sounds
 scenes/flare/    flares: thrown, burning, holding every Still in their light
-scenes/radio/    the radio: Dez's lines as subtitles, squelch and static
+scenes/radio/    the radio: Dez's lines as subtitles over a muffled voice, squelch and static, the winch behind him, check-ins; dez_lines.gd holds every take
 scenes/throat/   descent 1, the Throat
 scenes/blue/     the Blue world: story script, the figure, the crawler, the clipping
 scenes/green/    the Green world: story script, the scarecrow, the photograph and the diary
@@ -173,6 +174,7 @@ python tools/audio/make_sfx.py assets/audio
 ```sh
 godot --headless --path . --fixed-fps 60 res://tests/throat_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/flare_test.tscn
+godot --headless --path . --fixed-fps 60 res://tests/line_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/tether_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/watcher_test.tscn
 godot --headless --path . --fixed-fps 60 res://tests/equipment_test.tscn
