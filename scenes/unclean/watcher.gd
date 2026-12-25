@@ -36,6 +36,7 @@ enum Mode { CHASE, LURED, SEARCH }
 var player: Player
 var director: Node
 var observed := false
+var flare_held := false ## Caught in a burning flare's light: can't move, watched or not.
 var down_time := 0.0 ## Seconds left on the floor after being shot.
 var alert_time := 0.0 ## Seconds left moving faster after a noise.
 var mode := Mode.CHASE
@@ -173,7 +174,8 @@ func _physics_process(delta: float) -> void:
 	if not player:
 		return
 	alert_time = maxf(alert_time - delta, 0.0)
-	observed = not player.is_hidden() and is_observed()
+	flare_held = Flare.any_burning(get_tree()) and Flare.holds(get_tree(), global_position + Vector3(0, 1.5, 0))
+	observed = (not player.is_hidden() and is_observed()) or flare_held
 
 	if _down:
 		down_time = maxf(down_time - delta, 0.0)

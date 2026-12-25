@@ -44,6 +44,7 @@ var _hold := PackedFloat32Array()
 var _down := PackedFloat32Array()
 var _active := PackedByteArray()
 var _los := PackedByteArray()
+var _flare := PackedByteArray() ## 1 while a burning flare holds the figure.
 var _bodies: Array[RID] = []
 var _rest := PackedFloat32Array() ## Seconds since given rest; -1 for none.
 var _pending := PackedFloat32Array() ## Seconds until given rest (a ripple); -1 for none.
@@ -115,6 +116,7 @@ func add_figure(pos: Vector3, active := false, hold := -1.0) -> int:
 	_down.append(0.0)
 	_active.append(1 if active else 0)
 	_los.append(0)
+	_flare.append(0)
 	_rest.append(-1.0)
 	_pending.append(-1.0)
 	var body := PhysicsServer3D.body_create()
@@ -168,6 +170,7 @@ func clear() -> void:
 	_down.clear()
 	_active.clear()
 	_los.clear()
+	_flare.clear()
 	_rest.clear()
 	_pending.clear()
 	if _mm:
@@ -175,6 +178,11 @@ func clear() -> void:
 
 
 # --- What the director and the kit ask of it -------------------------------------
+
+## How many figures a flare is holding right now.
+func held_count() -> int:
+	return _flare.count(1)
+
 
 func count_near(p: Vector3, radius: float) -> int:
 	var n := 0
@@ -342,6 +350,8 @@ func _physics_process(delta: float) -> void:
 
 
 func _observed(i: int) -> bool:
+	if _flare[i] == 1:
+		return true # Held in a flare's light.
 	var cam := player.camera
 	var head := _pos[i] + Vector3(0, 1.5, 0)
 	if not cam.is_position_in_frustum(head):
@@ -368,10 +378,15 @@ func _refresh_los() -> void:
 		return
 	var space := get_world_3d().direct_space_state
 	var eye := player.camera.global_position
+	var flares := Flare.any_burning(get_tree())
+	if not flares and _flare.has(1):
+		_flare.fill(0) # The last flare went out: all of them at once.
 	for k in mini(los_checks_per_frame, count):
 		_los_i = (_los_i + 1) % count
-		var q := PhysicsRayQueryParameters3D.create(eye, _pos[_los_i] + Vector3(0, 1.5, 0), 1)
+		var head := _pos[_los_i] + Vector3(0, 1.5, 0)
+		var q := PhysicsRayQueryParameters3D.create(eye, head, 1)
 		_los[_los_i] = 1 if space.intersect_ray(q).is_empty() else 0
+		_flare[_los_i] = 1 if flares and Flare.holds(get_tree(), head) else 0
 
 
 func _hash() -> Dictionary:
@@ -420,6 +435,7 @@ func _remove(i: int) -> void:
 		_down[i] = _down[last]
 		_active[i] = _active[last]
 		_los[i] = _los[last]
+		_flare[i] = _flare[last]
 		_rest[i] = _rest[last]
 		_pending[i] = _pending[last]
 		_bodies[i] = _bodies[last]
@@ -429,6 +445,7 @@ func _remove(i: int) -> void:
 	_down.resize(last)
 	_active.resize(last)
 	_los.resize(last)
+	_flare.resize(last)
 	_rest.resize(last)
 	_pending.resize(last)
 	_bodies.resize(last)
