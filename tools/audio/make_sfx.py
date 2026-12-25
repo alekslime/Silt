@@ -642,6 +642,50 @@ def rope_cut():
     return lowpass(out, 7000)
 
 
+def radio_voice():
+    """6 s loop: a voice through a cheap radio, too muffled to make out:
+    syllables of band-limited buzz and breath, with pauses between phrases."""
+    n = int(RATE * 6)
+    out = [0.0] * n
+    breath = lowpass(noise(n), 2500)
+    i = 0
+    while i < n - RATE // 3:
+        words = rng.randrange(3, 9)
+        for _ in range(words):
+            syl = int(RATE * rng.uniform(0.09, 0.22))
+            f0 = rng.uniform(95, 140)
+            formant = rng.uniform(500, 1400)
+            ph = 0.0
+            for k in range(syl):
+                if i + k >= n:
+                    break
+                e = math.sin(math.pi * k / syl) ** 1.5
+                ph += 2 * math.pi * f0 / RATE
+                buzz = (1.0 if math.sin(ph) > 0.2 else -0.4)
+                out[i + k] += e * (0.35 * buzz * math.sin(2 * math.pi * formant * k / RATE) + 0.25 * breath[i + k])
+            i += syl + int(RATE * rng.uniform(0.01, 0.06))
+        i += int(RATE * rng.uniform(0.25, 0.6))
+    # The radio: narrow band, clipped.
+    band = lowpass(out, 2800)
+    low = lowpass(band, 350)
+    return [math.tanh(2.2 * (b - l)) * 0.6 for b, l in zip(band, low)]
+
+
+def rope_tug():
+    """The line jerked hard from below: a deep thrum and a creak of the harness."""
+    n = int(RATE * 1.2)
+    out = []
+    for i in range(n):
+        t = i / RATE
+        f = 62.0 + 30.0 * math.exp(-t / 0.08)
+        out.append(0.7 * math.sin(2 * math.pi * f * t) * math.exp(-t / 0.35)
+                   + 0.25 * math.sin(2 * math.pi * 2.03 * f * t) * math.exp(-t / 0.2))
+    hit = [s * e for s, e in zip(lowpass(noise(n), 1200), env(n, 0.002, 0.05))]
+    creak = [0.0] * int(RATE * 0.25) + [0.3 * math.sin(2 * math.pi * (180 + 40 * math.sin(30 * k / RATE)) * k / RATE)
+                                         * math.sin(math.pi * k / (RATE * 0.5)) for k in range(int(RATE * 0.5))]
+    return [math.tanh(1.4 * v) for v in mix(out, hit, creak)[:n]]
+
+
 if __name__ == "__main__":
     out = sys.argv[1] if len(sys.argv) > 1 else "."
     os.makedirs(out, exist_ok=True)
@@ -663,5 +707,6 @@ if __name__ == "__main__":
                      ("radio_squelch", radio_squelch), ("radio_static", radio_static),
                      ("generator_loop", generator_loop), ("winch_loop", winch_loop),
                      ("harness_clip", harness_clip), ("rope_creak", rope_creak),
-                     ("flare_strike", flare_strike), ("flare_loop", flare_loop), ("rope_cut", rope_cut)]:
+                     ("flare_strike", flare_strike), ("flare_loop", flare_loop), ("rope_cut", rope_cut),
+                     ("radio_voice", radio_voice), ("rope_tug", rope_tug)]:
         write(os.path.join(out, f"{name}.wav"), fn())
