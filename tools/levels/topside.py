@@ -40,6 +40,8 @@ def add_topside(s, W, shaft_depth):
     creak = s.ext("AudioStream", "res://assets/audio/rope_creak.wav")
     clip = s.ext("AudioStream", "res://assets/audio/harness_clip.wav")
     team = s.ext("PackedScene", "res://scenes/descent/team_board_document.tscn")
+    flare_box = s.ext("PackedScene", "res://scenes/pickups/flare_box_pickup.tscn")
+    knife = s.ext("PackedScene", "res://scenes/pickups/line_knife_pickup.tscn")
 
     s.sub("BoxShape3D", "clip_box", {"size": "Vector3(1.5, 1.3, 1.2)"})
     s.sub("BoxShape3D", "gate_box", {"size": "Vector3(3.6, 2.2, 0.3)"})
@@ -132,6 +134,9 @@ def add_topside(s, W, shaft_depth):
             "transform": tr(10.5 + lx * c + lz * sn, 0.9, 22.0 - lx * sn + lz * c, yaw=ty, pitch=-6),
             "light_color": "Color(1, 0.93, 0.75, 1)", "light_energy": "3.0", "spot_range": "30.0", "spot_angle": "30.0"})
     s.node("CampTable", parent=W, instance=table, props={"transform": tr(-3.5, 0, 17.0, yaw=10)})
+    # The kit, laid out on the table.
+    s.node("FlareBox", parent=W, instance=flare_box, props={"transform": tr(-3.85, 0.76, 17.33, yaw=100)})
+    s.node("LineKnife", parent=W, instance=knife, props={"transform": tr(-3.25, 0.76, 17.26, yaw=40)})
     s.node("CampLamp", "OmniLight3D", parent=W, props={
         "transform": tr(-3.5, 1.6, 17.0), "light_color": "Color(1, 0.8, 0.55, 1)", "light_energy": "0.8",
         "omni_range": "5.0"})

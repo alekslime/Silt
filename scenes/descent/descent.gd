@@ -42,6 +42,8 @@ func _ready() -> void:
 	hud.world_name = world_name
 	tether.enabled = false
 	player.equipment.has_pistol = false # A rescuer, not a soldier.
+	player.harnessed = false # Until clipped in.
+	tether.line_cut.connect(_on_line_cut)
 	tether.disabled_message = "YOU'RE NOT CLIPPED IN — THE WINCH IS BY THE HOLE"
 	tether.reel_started.connect(_on_haul_started)
 	tether.reel_stopped.connect(_on_haul_stopped)
@@ -71,6 +73,7 @@ func clip_in() -> void:
 	clipped = true
 	clip_sound.play()
 	tether.enabled = true
+	player.harnessed = true
 	tether.reset()
 	gate_block.disabled = true
 	var tw := create_tween()
@@ -80,8 +83,13 @@ func clip_in() -> void:
 
 
 func _on_clipped_in() -> void:
-	radio.say("Okay. I've got you.")
+	radio.say("Okay. I've got you.", 0.0, true)
 	radio.say("Walk out to the end and step off. S to go down, W to come up. I'll feed you line.")
+
+
+## Cut with the knife. Each descent decides what Dez says.
+func _on_line_cut() -> void:
+	radio.say("Your line's gone slack. What happened? ...Talk to me.", 0.0, true)
 
 
 func depth() -> float:

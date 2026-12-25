@@ -6,11 +6,12 @@ extends Descent
 func _intro() -> void:
 	radio.say("You hear me okay? Good.")
 	radio.say("Ana's team clipped in right where you're standing. Three days ago.")
+	radio.say("Flares and a line knife on the table. Take them.")
 	radio.say("Harness on. The winch is by the gate. Clip in when you're ready.")
 
 
 func _on_clipped_in() -> void:
-	radio.say("Okay. I've got you.")
+	radio.say("Okay. I've got you.", 0.0, true)
 	radio.say("Out to the end of the catwalk and step off. S to go down, W to come up.")
 	radio.say("I can't haul you while you're moving. If you need out, stop, hold R, and keep still.")
 

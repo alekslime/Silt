@@ -27,6 +27,8 @@
 [ext_resource type="AudioStream" path="res://assets/audio/rope_creak.wav" id="25"]
 [ext_resource type="AudioStream" path="res://assets/audio/harness_clip.wav" id="26"]
 [ext_resource type="PackedScene" path="res://scenes/descent/team_board_document.tscn" id="27"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/flare_box_pickup.tscn" id="28"]
+[ext_resource type="PackedScene" path="res://scenes/pickups/line_knife_pickup.tscn" id="29"]
 
 [sub_resource type="ShaderMaterial" id="post"]
 shader = ExtResource("2")
@@ -351,6 +353,12 @@ spot_angle = 30.0
 
 [node name="CampTable" parent="View/SubViewport/World" instance=ExtResource("16")]
 transform = Transform3D(0.984808, 0, 0.173648, 0, 1, 0, -0.173648, 0, 0.984808, -3.5, 0, 17)
+
+[node name="FlareBox" parent="View/SubViewport/World" instance=ExtResource("28")]
+transform = Transform3D(-0.173648, 0, 0.984808, 0, 1, 0, -0.984808, 0, -0.173648, -3.85, 0.76, 17.33)
+
+[node name="LineKnife" parent="View/SubViewport/World" instance=ExtResource("29")]
+transform = Transform3D(0.766044, 0, 0.642788, 0, 1, 0, -0.642788, 0, 0.766044, -3.25, 0.76, 17.26)
 
 [node name="CampLamp" type="OmniLight3D" parent="View/SubViewport/World"]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -3.5, 1.6, 17)
