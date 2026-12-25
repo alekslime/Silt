@@ -39,13 +39,16 @@ func _ready() -> void:
 	var eq := player.equipment
 	eq.broke_free.connect(func(): hud.show_prompt("CUT FREE", 2.0))
 	eq.dry_fired.connect(func(): hud.show_prompt("EMPTY", 1.5))
-	eq.picked_up.connect(func(item): hud.show_prompt("TOOK " + String(item).to_upper(), 2.0))
+	eq.picked_up.connect(func(item): hud.show_prompt("TOOK " + String(item).to_upper().replace("_", " "), 2.0))
 	eq.hands_full.connect(func(): hud.show_prompt("HANDS FULL", 1.5))
 	eq.exit_blocked.connect(func(): hud.show_prompt("SOMETHING IS STANDING RIGHT OUTSIDE", 2.5))
 	eq.document_opened.connect(func(doc): hud.show_document(doc))
 	eq.document_closed.connect(hud.hide_document)
 	eq.page_turned.connect(hud.next_page)
 	eq.door_locked.connect(func(): hud.show_prompt("LOCKED", 1.5))
+	eq.no_flares.connect(func(): hud.show_prompt("NO FLARES LEFT", 1.5))
+	eq.cut_refused.connect(func(reason): hud.show_prompt(reason, 2.0))
+	eq.rope_cut.connect(func(): hud.show_prompt("THE ROPE IS CUT", 3.0))
 	hud.show_prompt(intro_prompt, 6.0)
 	_bake_and_start.call_deferred()
 

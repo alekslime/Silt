@@ -69,7 +69,7 @@ func _ready() -> void:
 	_subtitle = _label(root, font, 21, Color(0.95, 0.9, 0.72))
 	_subtitle.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_subtitle.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	_place(_subtitle, Vector2(0.5, 1), Vector2(-430, -150), Vector2(860, 90))
+	_place(_subtitle, Vector2(0.5, 1), Vector2(-300, -160), Vector2(600, 110))
 
 	_vents = ColorRect.new()
 	_vents.set_anchors_preset(Control.PRESET_FULL_RECT)
@@ -253,13 +253,18 @@ func _process(delta: float) -> void:
 	if player and tether:
 		var cable := "ROPE   %6.1f m  %s" % [tether.remaining(), _bar(tether.remaining() / tether.max_length)] \
 				if tether.enabled else "ROPE   NONE"
+		if tether.cut:
+			cable = "ROPE   CUT"
 		var light := "LIGHT  %5d %%  %s" % [roundi(player.battery * 100.0), _bar(player.battery)]
 		var stam := "BREATH        %s" % _bar(player.stamina / player.stamina_max)
-		var bends := "BENDS  %d" % tether.corner_count()
-		var lines := [cable, light, stam, bends]
+		var lines := [cable, light, stam]
+		if tether.enabled and not tether.cut:
+			lines.append("SNAGS  %d" % tether.corner_count())
 		var eq := player.equipment
 		var sel := func(w: StringName) -> String: return "▸" if eq.has_revolver and eq.weapon == w else " "
-		lines.append("9MM   %s%s" % [sel.call(&"pistol"), ("%d / 24" % eq.rounds) if eq.has_pistol else "—"])
+		if eq.has_pistol:
+			lines.append("9MM   %s%d / 24" % [sel.call(&"pistol"), eq.rounds])
+		lines.append("FLARES %s" % (str(eq.flares) if eq.flares > 0 else "—"))
 		lines.append("KNIFE  %s" % ("YES" if eq.has_knife else "—"))
 		var carried := ", ".join(eq.throwables.map(func(i): return String(i).to_upper()))
 		lines.append("THROW  %s" % (carried if carried != "" else "—"))
@@ -293,6 +298,8 @@ func _live_prompt() -> String:
 			if eq.has_knife:
 				return "MASH E — CUT FREE  " + _bar(eq.struggle)
 			return "THEY HAVE HOLD OF YOU — NOTHING TO CUT FREE WITH"
+	if player and player.equipment.cutting > 0.0:
+		return "CUTTING THE ROPE — THERE'S NO GOING BACK  " + _bar(player.equipment.cutting)
 	var reel := _reel_text()
 	if reel != "":
 		return reel
