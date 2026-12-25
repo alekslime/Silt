@@ -22,6 +22,8 @@ signal tugged(strength: float)
 signal limit_reached
 signal reel_refused(reason: String) ## R pressed while reeling can't happen (driving, up a tower).
 signal line_cut ## The subject cut the rope: nothing can haul them up now.
+signal held_by(holder: Node3D) ## A Still took hold of the rope.
+signal let_go(holder: Node3D) ## ...and let go of it.
 
 enum ReelState { IDLE, CHARGING, BLOCKED, REELING }
 
@@ -48,6 +50,12 @@ enum ReelState { IDLE, CHARGING, BLOCKED, REELING }
 ## holds the subject back, and the only way home is a mirror.
 @export var enabled := true
 @export var cut_message := "THE ROPE IS CUT — NOBODY CAN PULL YOU UP NOW"
+## The Still can take hold of this rope (descents; not the old worlds).
+## Each one holding it slows the haul and tugs the line now and then.
+@export var can_be_held := false
+@export var holder_drag := 1.2 ## Haul speed is divided by 1 + this per holder.
+@export var holder_tug_every := Vector2(5.0, 10.0) ## Seconds between their tugs.
+@export var holder_tug_strength := 3.5
 
 var player: Player
 var anchor: Node3D
@@ -60,6 +68,9 @@ var reel_charge := 0.0 ## 0..1 while CHARGING.
 var at_limit := false
 var cut := false ## Cut with the knife: the rope hangs where it was cut.
 var cut_end := Vector3.ZERO ## Where the cut end lies.
+var holders: Array[Node3D] = [] ## The Still with a hand on the rope.
+var _holder_tug := 6.0
+var _tug_sound: AudioStreamPlayer3D
 
 var _normals: Array[Vector3] = [] # Bend axis at each point (zero for the anchor).
 var _prev_attach := Vector3.ZERO
@@ -84,6 +95,10 @@ func _ready() -> void:
 	_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_material.albedo_color = cable_color
 	add_child(mi)
+	_tug_sound = AudioStreamPlayer3D.new()
+	_tug_sound.stream = preload("res://assets/audio/rope_tug.wav")
+	_tug_sound.unit_size = 6.0
+	add_child(_tug_sound)
 	reset.call_deferred()
 
 
@@ -110,14 +125,63 @@ func corner_count() -> int:
 
 
 ## Something on the other side pulls the cable. Yanks the subject toward
-## the last fixed point of the cable.
+## the last fixed point of the cable: back the way they came.
 func tug(strength := 4.0) -> void:
+	if cut or not enabled or points.is_empty():
+		return
 	var last: Vector3 = points.back()
 	var dir := last - attach_position()
-	dir.y = 0.0
+	if not player.is_rappelling():
+		dir.y = 0.0
 	if dir.length() > 0.01:
 		player.velocity += dir.normalized() * strength
+	player.shake(clampf(strength / 8.0, 0.2, 0.8))
+	_tug_sound.global_position = attach_position()
+	_tug_sound.play()
 	tugged.emit(strength)
+
+
+## Haul speed, slowed by every hand on the rope.
+func haul_speed() -> float:
+	return reel_speed / (1.0 + holder_drag * holders.size())
+
+
+func add_holder(n: Node3D) -> void:
+	if holders.has(n):
+		return
+	holders.append(n)
+	_holder_tug = randf_range(1.5, 3.0) # The first pull comes soon.
+	held_by.emit(n)
+
+
+func release(n: Node3D) -> void:
+	if not holders.has(n):
+		return
+	holders.erase(n)
+	let_go.emit(n)
+
+
+## The point on the rope (anchor to harness) nearest `p`.
+func closest_on_rope(p: Vector3) -> Vector3:
+	var path := points.duplicate()
+	path.append(attach_position())
+	var best := path[0] as Vector3
+	var best_d := INF
+	for i in range(1, path.size()):
+		var a: Vector3 = path[i - 1]
+		var b: Vector3 = path[i]
+		var ab := b - a
+		var t := clampf((p - a).dot(ab) / maxf(ab.length_squared(), 0.0001), 0.0, 1.0)
+		var c := a + ab * t
+		var d := c.distance_squared_to(p)
+		if d < best_d:
+			best_d = d
+			best = c
+	return best
+
+
+func distance_to_rope(p: Vector3) -> float:
+	return closest_on_rope(p).distance_to(p)
 
 
 ## Cuts the rope at the harness. The cut end drops to the floor and stays
@@ -128,6 +192,8 @@ func cut_line() -> void:
 	if reel_state != ReelState.IDLE:
 		_stop_reel(&"cut")
 	cut = true
+	for h in holders.duplicate():
+		release(h)
 	var a := attach_position()
 	var q := PhysicsRayQueryParameters3D.create(a, a + Vector3.DOWN * 50.0, collision_mask)
 	var hit := get_world_3d().direct_space_state.intersect_ray(q)
@@ -151,6 +217,7 @@ func _physics_process(delta: float) -> void:
 	if points.is_empty():
 		return
 	var a := attach_position()
+	_update_holders(delta)
 	_wrap(a)
 	_unwrap(a)
 	_update_reel(delta, a)
@@ -158,6 +225,18 @@ func _physics_process(delta: float) -> void:
 	_prev_attach = attach_position()
 	length = _compute_length(_prev_attach)
 	_draw()
+
+
+func _update_holders(delta: float) -> void:
+	for h in holders.duplicate():
+		if not is_instance_valid(h):
+			holders.erase(h)
+	if holders.is_empty():
+		return
+	_holder_tug -= delta
+	if _holder_tug <= 0.0:
+		_holder_tug = randf_range(holder_tug_every.x, holder_tug_every.y) / sqrt(holders.size())
+		tug(holder_tug_strength * (1.0 + 0.3 * (holders.size() - 1)))
 
 
 # --- Wrapping -------------------------------------------------------------
@@ -330,7 +409,7 @@ func _update_reel(delta: float, a: Vector3) -> void:
 				_normals.pop_back()
 				return
 			player.external_velocity = (Vector3.UP * 1.0 + Vector3(to_target.x, 0, to_target.z) * 0.5) \
-					.normalized() * reel_speed
+					.normalized() * haul_speed()
 			return
 		if points.size() == 1 and return_point:
 			# Hanging under the pulley: straight up until the feet clear the
@@ -339,7 +418,7 @@ func _update_reel(delta: float, a: Vector3) -> void:
 			var feet := player.global_position
 			if feet.y < land.y + 0.15 and not _over_landing:
 				var under := Vector3(target.x - feet.x, 0, target.z - feet.z)
-				player.external_velocity = Vector3.UP * reel_speed + under.limit_length(1.0) * 1.5
+				player.external_velocity = Vector3.UP * haul_speed() + under.limit_length(1.0) * 1.5
 				return
 			_over_landing = true
 			var across := Vector3(land.x - feet.x, 0, land.z - feet.z)
@@ -351,7 +430,7 @@ func _update_reel(delta: float, a: Vector3) -> void:
 				_stop_reel(&"returned")
 				returned.emit()
 				return
-			player.external_velocity = across.normalized() * reel_speed * 0.6 + Vector3.DOWN * 0.5
+			player.external_velocity = across.normalized() * haul_speed() * 0.6 + Vector3.DOWN * 0.5
 			return
 		if points.size() == 1:
 			to_target.y = 0.0 # The last stretch is along the ground to the mirror.
@@ -361,8 +440,8 @@ func _update_reel(delta: float, a: Vector3) -> void:
 				return
 			# Dragged over the ground: keep the feet on it, and haul them over
 			# anything in the way (the rim of a hole, a rock).
-			var v := to_target.normalized() * reel_speed
-			v.y = reel_speed * 0.8 if player.is_on_wall() else -2.0
+			var v := to_target.normalized() * haul_speed()
+			v.y = haul_speed() * 0.8 if player.is_on_wall() else -2.0
 			player.external_velocity = v
 			return
 		elif to_target.length() < 0.6 or (not _hoisting and _ray(points[-2], a).is_empty()):
@@ -372,7 +451,7 @@ func _update_reel(delta: float, a: Vector3) -> void:
 			points.pop_back()
 			_normals.pop_back()
 			return
-		player.external_velocity = to_target.normalized() * reel_speed
+		player.external_velocity = to_target.normalized() * haul_speed()
 		return
 
 	if not holding:
